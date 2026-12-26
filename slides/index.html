@@ -59,7 +59,7 @@
     border-radius: 5px 11px 11px 5px;
     box-shadow:
       var(--shadow-book),
-      inset 0 0 70px rgba(120, 82, 34, 0.22),
+      inset 0 0 70px rgba(120, 82, 34, 0.35),
       inset 14px 0 28px rgba(84, 52, 20, 0.24),
       inset -2px 0 6px rgba(96, 62, 24, 0.3);
     padding: 36px 52px 34px 58px;
@@ -287,7 +287,7 @@
     background: rgba(47, 82, 58, 0.1);
     font-weight: 600;
   }
-  table.folio th.num, table.folio td.num { text-align: right; font-family: 'JetBrains Mono', monospace; font-size: 13.2px; }
+  table.folio th.num, table.folio td.num { text-align: right; white-space: nowrap; font-family: 'JetBrains Mono', monospace; font-size: 13.2px; }
 
   /* Bar chart rows */
   .bar-row {
@@ -529,7 +529,7 @@
           <span>MSSV: 24520613 · Thành viên</span>
         </div>
       </div>
-      <div style="margin-top:10px;font-size:14px;color:var(--ink-muted);">Học kỳ 1, Năm học 2026–2027 · github.com/baongdqu/iot_device_classification</div>
+      <div style="margin-top:10px;font-size:14px;color:var(--ink-muted);">Học kỳ 1, Năm học 2026–2027 · github.com/NguyenThaiHungg/iot_device_classification</div>
     </div>
   </section>
 
@@ -574,8 +574,8 @@
     <div class="content">
       <div class="grid-4">
         <div class="stat-box"><div class="stat-val">21.06M</div><div class="stat-lbl">Gói tin thô (20 ngày)</div></div>
-        <div class="stat-box green"><div class="stat-val">983,062</div><div class="stat-lbl">Cửa sổ Train (16 ngày)</div></div>
-        <div class="stat-box brass"><div class="stat-val">86,930</div><div class="stat-lbl">Cửa sổ Test (2 ngày)</div></div>
+        <div class="stat-box green"><div class="stat-val">983,108</div><div class="stat-lbl">Cửa sổ Train (16 ngày)</div></div>
+        <div class="stat-box brass"><div class="stat-val">86,935</div><div class="stat-lbl">Cửa sổ Test (2 ngày)</div></div>
         <div class="stat-box"><div class="stat-val">28 / 9</div><div class="stat-lbl">Thiết bị / Nhóm Category</div></div>
       </div>
       <div class="grid-2">
@@ -584,9 +584,9 @@
           <table class="folio">
             <thead><tr><th>Tập</th><th>Ngày đo</th><th class="num">Số mẫu</th><th class="num">Tỷ lệ</th></tr></thead>
             <tbody>
-              <tr><td>Train (Quá khứ)</td><td>16-09-23 → 10-08</td><td class="num">983,062</td><td class="num">83.8%</td></tr>
-              <tr><td>Validation (Chọn)</td><td>16-10-09 → 10-10</td><td class="num">103,386</td><td class="num">8.8%</td></tr>
-              <tr class="highlight"><td>Test (Tương lai)</td><td>16-10-11 → 10-12</td><td class="num">86,930</td><td class="num">7.4%</td></tr>
+              <tr><td>Train (Quá khứ)</td><td>16-09-23 → 10-08</td><td class="num">983,108</td><td class="num">83.8%</td></tr>
+              <tr><td>Validation (Chọn)</td><td>16-10-09 → 10-10</td><td class="num">103,388</td><td class="num">8.8%</td></tr>
+              <tr class="highlight"><td>Test (Tương lai)</td><td>16-10-11 → 10-12</td><td class="num">86,935</td><td class="num">7.4%</td></tr>
             </tbody>
           </table>
           <p style="margin-top:8px;font-size:15px;">Scaler chỉ fit trên 16 ngày Train rồi transform độc lập sang Validation và Test.</p>
@@ -596,7 +596,7 @@
           <ul class="clean">
             <li><strong>Mất cân bằng tự nhiên:</strong> Camera, Hub, Sleep Sensor phát sinh lưu lượng liên tục 24/7.</li>
             <li><strong>Temporal Shift tự nhiên:</strong> <strong>10/28 lớp</strong> không phát sinh lưu lượng trong 2 ngày Test (18 lớp có mặt).</li>
-            <li><strong>Dữ liệu sạch:</strong> Không có giá trị NaN/Inf sau tổng hợp cửa sổ 10 giây (56.71s).</li>
+            <li><strong>Dữ liệu sạch:</strong> Không có giá trị NaN/Inf sau tổng hợp cửa sổ 10 giây (193.94s).</li>
           </ul>
         </div>
       </div>
@@ -605,10 +605,10 @@
   </section>
 
   <!-- SLIDE 4: PIPELINE & FEATURES -->
-  <section class="slide" data-title="Pipeline & 15 Đặc trưng">
+  <section class="slide" data-title="Pipeline & 13 Đặc trưng">
     <div class="ribbon">IV</div>
     <div class="running-head"><span>Chương III · Thiết kế Đặc trưng</span><span>NT120.R12 — Nhóm 22</span></div>
-    <h2 class="slide-title">3. Pipeline Tiền xử lý &amp; 15 Đặc trưng Lưu lượng</h2>
+    <h2 class="slide-title">3. Pipeline Tiền xử lý &amp; 13 Đặc trưng Lưu lượng</h2>
     <p class="slide-kicker">Gom gói tin theo cửa sổ cố định không chồng lấp 10 giây — không đọc Payload</p>
     <div class="content">
       <div class="flow">
@@ -616,7 +616,7 @@
         <div class="flow-arrow">→</div>
         <div class="flow-step"><strong>2. Cửa sổ 10s</strong><span>Group theo (device, window_id)</span></div>
         <div class="flow-arrow">→</div>
-        <div class="flow-step"><strong>3. 15 Đặc trưng</strong><span>Kích thước, tốc độ, giao thức, port</span></div>
+        <div class="flow-step"><strong>3. 13 Đặc trưng</strong><span>Kích thước, nhịp, giao thức, port</span></div>
         <div class="flow-arrow">→</div>
         <div class="flow-step"><strong>4. StandardScaler</strong><span>Fit chỉ trên Train (16 ngày)</span></div>
         <div class="flow-arrow">→</div>
@@ -629,8 +629,8 @@
           <p style="margin-top:6px;font-size:15px;">Phân tách rõ camera video stream (gói lớn ~1400B) với cảm biến heartbeat (gói nhỏ ~70–120B).</p>
         </div>
         <div class="card">
-          <h3>Chiều luồng &amp; Tốc độ</h3>
-          <p><span class="tag">out_ratio</span> <span class="tag">pkt_rate</span> <span class="tag">byte_rate</span> <span class="tag">iat_approx</span></p>
+          <h3>Chiều luồng &amp; Nhịp hoạt động</h3>
+          <p><span class="tag">out_ratio</span> <span class="tag">active_seconds</span></p>
           <p style="margin-top:6px;font-size:15px;">Camera chủ yếu gửi đi (<span class="mono">out_ratio</span> cao), loa thông minh nhận stream về (<span class="mono">out_ratio</span> thấp).</p>
         </div>
         <div class="card">
@@ -647,39 +647,39 @@
   <section class="slide" data-title="Benchmark 7 Mô hình">
     <div class="ribbon">V</div>
     <div class="running-head"><span>Chương IV · Kết quả Benchmark</span><span>NT120.R12 — Nhóm 22</span></div>
-    <h2 class="slide-title">4. So sánh 7 Mô hình (Full 15 Features · Full Test Set)</h2>
-    <p class="slide-kicker">Đánh giá trên 983,062 mẫu Train (16 ngày) và 86,930 mẫu Test (16-10-11, 16-10-12)</p>
-    <p style="font-size:13px;color:#426b52;margin:0 0 10px;"><strong>Lưu ý:</strong> Macro F1 tính trên 28 nhãn cố định (10 lớp vắng mặt trong Test = 0%). Riêng <strong>18 lớp có mặt</strong>: RF đạt <strong>87.46%</strong>, XGB đạt <strong>86.47%</strong>.</p>
+    <h2 class="slide-title">4. So sánh 7 Mô hình (Full 13 Features · Full Test Set)</h2>
+    <p class="slide-kicker">Đánh giá trên 983,108 mẫu Train (16 ngày) và 86,935 mẫu Test (16-10-11, 16-10-12)</p>
+    <p style="font-size:13px;color:#426b52;margin:0 0 10px;"><strong>Lưu ý:</strong> Macro F1 tính trên 28 nhãn cố định (10 lớp vắng mặt trong Test = 0%). Riêng <strong>18 lớp có mặt</strong>: RF đạt <strong>89.59%</strong>, XGB đạt <strong>89.28%</strong>.</p>
     <div class="content">
       <div class="grid-2-wide">
         <div class="card" style="padding:10px 12px;">
           <table class="folio">
-            <thead><tr><th>Mô hình</th><th class="num">Accuracy</th><th class="num">Bal. Acc</th><th class="num">Macro F1 (28)</th><th class="num">Weighted F1</th><th class="num">Latency</th></tr></thead>
+            <thead><tr><th>Mô hình</th><th class="num">Accuracy</th><th class="num">Bal. Acc</th><th class="num">Macro F1 (18)</th><th class="num">Macro F1 (28)</th><th class="num">Latency</th></tr></thead>
             <tbody>
-              <tr class="best"><td>Random Forest 🏆</td><td class="num">96.97%</td><td class="num">86.80%</td><td class="num">56.23%</td><td class="num">97.22%</td><td class="num">4.44 µs</td></tr>
-              <tr class="best"><td>XGBoost ★</td><td class="num">96.72%</td><td class="num">86.99%</td><td class="num">55.59%</td><td class="num">97.05%</td><td class="num">8.07 µs</td></tr>
-              <tr><td>Decision Tree</td><td class="num">96.41%</td><td class="num">85.73%</td><td class="num">54.99%</td><td class="num">96.78%</td><td class="num">0.22 µs</td></tr>
-              <tr><td>MLP (Neural Net)</td><td class="num">96.28%</td><td class="num">84.71%</td><td class="num">53.33%</td><td class="num">96.53%</td><td class="num">1.37 µs</td></tr>
-              <tr><td>KNN (k=5, full)</td><td class="num">94.16%</td><td class="num">83.12%</td><td class="num">52.34%</td><td class="num">94.33%</td><td class="num">418.71 µs</td></tr>
-              <tr><td>Logistic Regression</td><td class="num">76.96%</td><td class="num">54.15%</td><td class="num">35.65%</td><td class="num">76.81%</td><td class="num">0.17 µs</td></tr>
-              <tr><td>Dummy (Majority)</td><td class="num">15.94%</td><td class="num">5.56%</td><td class="num">0.98%</td><td class="num">4.38%</td><td class="num">0.12 µs</td></tr>
+              <tr class="best"><td>Random Forest 🏆</td><td class="num">97.27%</td><td class="num">87.73%</td><td class="num">89.59%</td><td class="num">57.59%</td><td class="num">12.71 µs</td></tr>
+              <tr class="best"><td>XGBoost ★</td><td class="num">96.87%</td><td class="num">87.65%</td><td class="num">89.28%</td><td class="num">57.39%</td><td class="num">9.21 µs</td></tr>
+              <tr><td>MLP (Neural Net)</td><td class="num">96.53%</td><td class="num">85.90%</td><td class="num">87.40%</td><td class="num">56.18%</td><td class="num">1.56 µs</td></tr>
+              <tr><td>KNN (k=5, full)</td><td class="num">94.56%</td><td class="num">84.21%</td><td class="num">84.81%</td><td class="num">54.52%</td><td class="num">478.21 µs</td></tr>
+              <tr><td>Decision Tree</td><td class="num">96.13%</td><td class="num">83.32%</td><td class="num">83.77%</td><td class="num">53.85%</td><td class="num">0.35 µs</td></tr>
+              <tr><td>Logistic Regression</td><td class="num">76.88%</td><td class="num">52.62%</td><td class="num">54.23%</td><td class="num">34.86%</td><td class="num">0.43 µs</td></tr>
+              <tr><td>Dummy (Majority)</td><td class="num">15.94%</td><td class="num">5.56%</td><td class="num">1.53%</td><td class="num">0.98%</td><td class="num">0.02 µs</td></tr>
             </tbody>
           </table>
         </div>
         <div class="card">
-          <h3>Biểu đồ Macro F1 — 28 nhãn (%)</h3>
-          <div class="bar-row"><span>Random Forest</span><div class="bar-track"><div class="bar-fill acc" style="width:56.23%"></div></div><span class="mono">56.23</span></div>
-          <div class="bar-row"><span>XGBoost</span><div class="bar-track"><div class="bar-fill acc" style="width:55.59%"></div></div><span class="mono">55.59</span></div>
-          <div class="bar-row"><span>Decision Tree</span><div class="bar-track"><div class="bar-fill brass" style="width:54.99%"></div></div><span class="mono">54.99</span></div>
-          <div class="bar-row"><span>MLP Neural Net</span><div class="bar-track"><div class="bar-fill brass" style="width:53.33%"></div></div><span class="mono">53.33</span></div>
-          <div class="bar-row"><span>KNN (full)</span><div class="bar-track"><div class="bar-fill" style="width:52.34%"></div></div><span class="mono">52.34</span></div>
-          <div class="bar-row"><span>LogReg</span><div class="bar-track"><div class="bar-fill" style="width:35.65%"></div></div><span class="mono">35.65</span></div>
-          <div class="bar-row"><span>Dummy</span><div class="bar-track"><div class="bar-fill" style="width:0.98%"></div></div><span class="mono">0.98</span></div>
-          <p style="font-size:14px;color:var(--ink-soft);margin-top:8px;"><em>Ghi chú:</em> Tính trên 18 lớp có mặt: RF <strong>87.46%</strong>, XGB <strong>86.47%</strong>, DT <strong>85.54%</strong>.</p>
+          <h3>Biểu đồ Macro F1 — 18 lớp có mặt (%)</h3>
+          <div class="bar-row"><span>Random Forest</span><div class="bar-track"><div class="bar-fill acc" style="width:89.59%"></div></div><span class="mono">89.59</span></div>
+          <div class="bar-row"><span>XGBoost</span><div class="bar-track"><div class="bar-fill acc" style="width:89.28%"></div></div><span class="mono">89.28</span></div>
+          <div class="bar-row"><span>MLP</span><div class="bar-track"><div class="bar-fill brass" style="width:87.40%"></div></div><span class="mono">87.40</span></div>
+          <div class="bar-row"><span>KNN</span><div class="bar-track"><div class="bar-fill" style="width:84.81%"></div></div><span class="mono">84.81</span></div>
+          <div class="bar-row"><span>Decision Tree</span><div class="bar-track"><div class="bar-fill brass" style="width:83.77%"></div></div><span class="mono">83.77</span></div>
+          <div class="bar-row"><span>Logistic Regression</span><div class="bar-track"><div class="bar-fill" style="width:54.23%"></div></div><span class="mono">54.23</span></div>
+          <div class="bar-row"><span>Dummy</span><div class="bar-track"><div class="bar-fill" style="width:1.53%"></div></div><span class="mono">1.53</span></div>
+          <p style="font-size:14px;color:var(--ink-soft);margin-top:8px;"><em>Ghi chú:</em> Chọn mô hình bằng Validation: RF <strong>95.45%</strong>, XGB <strong>94.90%</strong>. Test chỉ để báo cáo.</p>
         </div>
       </div>
     </div>
-    <div class="running-foot"><span>Nguồn: reports/benchmark_results.csv (full test 86,930 mẫu)</span><span>Trang 5 / 12</span></div>
+    <div class="running-foot"><span>Nguồn: reports/benchmark_results.csv (full test 86,935 mẫu)</span><span>Trang 5 / 12</span></div>
   </section>
 
   <!-- SLIDE 6: TIME-AWARE TUNING & EDGE TOP 8 -->
@@ -688,7 +688,7 @@
     <div class="running-head"><span>Chương V · Tối ưu hóa Edge AI</span><span>NT120.R12 — Nhóm 22</span></div>
     <h2 class="slide-title">5. Tuning Time-aware &amp; Rút gọn Đặc trưng Top 8</h2>
     <p class="slide-kicker">CV 3-fold trên 4 ngày cuối tập Train (10-05→10-08), chọn đặc trưng trên Validation (10-09→10-10).</p>
-    <p style="font-size:13px;color:#426b52;margin:0 0 10px;"><strong>Lưu ý:</strong> Macro F1 tính trên 28 nhãn cố định. Scaler chỉ fit trên 16 ngày Train nên Validation &amp; Test hoàn toàn độc lập.</p>
+    <p style="font-size:13px;color:#426b52;margin:0 0 10px;"><strong>Lưu ý:</strong> Macro F1 ở trang này tính trên các lớp có mặt (Validation 16, Test 18). Scaler chỉ fit trên 16 ngày Train nên Validation &amp; Test hoàn toàn độc lập.</p>
     <div class="content">
       <div class="grid-2">
         <div class="card">
@@ -696,27 +696,27 @@
           <table class="folio">
             <thead><tr><th>Bộ đặc trưng</th><th class="num">RF Acc</th><th class="num">RF F1</th><th class="num">DT Acc</th><th class="num">DT F1</th></tr></thead>
             <tbody>
-              <tr><td>Full 15</td><td class="num">97.91%</td><td class="num">54.54%</td><td class="num">97.75%</td><td class="num">53.99%</td></tr>
-              <tr><td><strong>Top 8 Edge</strong></td><td class="num">97.87%</td><td class="num">54.77%</td><td class="num">97.72%</td><td class="num">53.35%</td></tr>
-              <tr><td>Top 5 Minimal</td><td class="num">95.58%</td><td class="num">53.08%</td><td class="num">95.42%</td><td class="num">52.70%</td></tr>
+              <tr><td>Full 13</td><td class="num">97.94%</td><td class="num">95.45%</td><td class="num">97.38%</td><td class="num">91.17%</td></tr>
+              <tr><td><strong>Top 8 Edge</strong></td><td class="num">97.83%</td><td class="num">95.71%</td><td class="num">97.52%</td><td class="num">94.25%</td></tr>
+              <tr><td>Top 5 Minimal</td><td class="num">96.54%</td><td class="num">93.30%</td><td class="num">96.02%</td><td class="num">81.24%</td></tr>
             </tbody>
           </table>
           <h3 style="margin-top:12px;">Kết quả Test cuối (16-10-11, 16-10-12)</h3>
           <table class="folio">
-            <thead><tr><th>Mô hình đã Tuning</th><th class="num">Accuracy</th><th class="num">Macro F1</th><th class="num">Fit time</th></tr></thead>
+            <thead><tr><th>Mô hình cuối</th><th class="num">Accuracy</th><th class="num">Macro F1</th><th class="num">Fit time</th></tr></thead>
             <tbody>
-              <tr><td>RF Full 15 (tuned)</td><td class="num">97.02%</td><td class="num">55.37%</td><td class="num">138.45s</td></tr>
-              <tr><td>DT Full 15 (tuned)</td><td class="num">96.22%</td><td class="num">53.64%</td><td class="num">6.42s</td></tr>
-              <tr><td><strong>DT Top 8 (Edge)</strong></td><td class="num">95.67%</td><td class="num">54.37%</td><td class="num">1.60s</td></tr>
+              <tr><td>RF Full 13 (mặc định)</td><td class="num">97.27%</td><td class="num">89.59%</td><td class="num">12.7s</td></tr>
+              <tr><td>DT Full 13 (tuning)</td><td class="num">96.12%</td><td class="num">83.73%</td><td class="num">1.8s</td></tr>
+              <tr><td><strong>DT Top 8 (Edge)</strong></td><td class="num">95.93%</td><td class="num">85.58%</td><td class="num">3.5s</td></tr>
             </tbody>
           </table>
         </div>
         <div class="card">
-          <h3>Top 8 Đặc trưng mới (16 ngày Train)</h3>
-          <p><span class="tag">size_max</span> <span class="tag">size_min</span> <span class="tag">size_mean</span> <span class="tag">has_http_https</span> <span class="tag">size_std</span> <span class="tag">byte_rate</span> <span class="tag">tcp_ratio</span> <span class="tag">udp_ratio</span></p>
-          <p style="font-size:15px;margin-top:7px;">Tự loại bỏ cặp đa cộng tuyến <span class="mono">byte_count</span> / <span class="mono">byte_rate</span> và <span class="mono">pkt_count</span> / <span class="mono">pkt_rate</span>.</p>
+          <h3>Top 8 Đặc trưng (16 ngày Train)</h3>
+          <p><span class="tag">size_max</span> <span class="tag">size_mean</span> <span class="tag">byte_count</span> <span class="tag">size_min</span> <span class="tag">size_std</span> <span class="tag">pkt_count</span> <span class="tag">has_http_https</span> <span class="tag">tcp_ratio</span></p>
+          <p style="font-size:15px;margin-top:7px;">Đã bỏ <span class="mono">pkt_rate</span>, <span class="mono">byte_rate</span> (trùng thông tin) và <span class="mono">iat_approx</span> trước khi huấn luyện.</p>
           <div class="grid-2" style="gap:10px;margin-top:12px;">
-            <div class="stat-box green"><div class="stat-val">1.34 MB</div><div class="stat-lbl">Kích thước artifact (1,375.9 KiB)</div></div>
+            <div class="stat-box green"><div class="stat-val">1.07 MB</div><div class="stat-lbl">Kích thước artifact (1,095.8 KiB)</div></div>
             <div class="stat-box brass"><div class="stat-val">Chưa đo</div><div class="stat-lbl">Latency trên router đích</div></div>
           </div>
           <p style="font-size:13.5px;color:var(--ink-muted);margin-top:8px;"><em>Gợi ý:</em> Giới hạn thêm <span class="mono">max_depth</span> nếu cần thu gọn xuống dưới 300 KiB cho router nhỏ.</p>
@@ -731,17 +731,17 @@
     <div class="ribbon">VII</div>
     <div class="running-head"><span>Chương V · Kiến trúc Triển khai</span><span>NT120.R12 — Nhóm 22</span></div>
     <h2 class="slide-title">6. Chiến lược Triển khai Kép (Dual-Mode Trade-off)</h2>
-    <p class="slide-kicker">So sánh ứng viên Edge với benchmark Full 15 trên bộ 20 ngày</p>
-    <p style="font-size:13px;color:#426b52;margin:0 0 10px;"><strong>Lưu ý:</strong> Macro F1 tính trên 28 nhãn cố định (ngoặc đơn là 18 lớp có mặt trong Test).</p>
+    <p class="slide-kicker">So sánh ứng viên Edge với benchmark Full 13 trên bộ 20 ngày</p>
+    <p style="font-size:13px;color:#426b52;margin:0 0 10px;"><strong>Lưu ý:</strong> Macro F1 tính trên 18 lớp có mặt trong Test.</p>
     <div class="content">
       <div class="card">
         <table class="folio">
           <thead><tr><th>Tiêu chí Kỹ thuật</th><th>⚡ Edge Router (DT Top 8)</th><th>🌲 Server Ensemble (RF / XGBoost)</th></tr></thead>
           <tbody>
-            <tr><td><strong>Accuracy / Macro F1</strong></td><td>95.67% / 54.37%</td><td>RF: 96.97% / 56.23% (87.46%); XGB: 96.72% / 55.59% (86.47%)</td></tr>
-            <tr><td><strong>Dung lượng mô hình</strong></td><td><strong>1.34 MB</strong> (1,375.9 KiB)</td><td><strong>7.32 MB</strong> (XGB) – 333.86 MB (RF)</td></tr>
-            <tr><td><strong>Độ trễ suy diễn CPU host</strong></td><td><strong>Chưa đo lại</strong></td><td>4.44 µs (RF) – 8.07 µs (XGB)</td></tr>
-            <tr><td><strong>Số đặc trưng cần trích xuất</strong></td><td><strong>8 đặc trưng</strong> (giảm 47%)</td><td>15 đặc trưng đầy đủ</td></tr>
+            <tr><td><strong>Accuracy / Macro F1</strong></td><td>95.93% / 85.58%</td><td>RF: 97.27% / 89.59%; XGB: 96.87% / 89.28%</td></tr>
+            <tr><td><strong>Dung lượng mô hình</strong></td><td><strong>1.07 MB</strong> (1,095.8 KiB)</td><td><strong>7.37 MB</strong> (XGB) – 318.76 MB (RF)</td></tr>
+            <tr><td><strong>Độ trễ suy diễn CPU host</strong></td><td><strong>Chưa đo lại</strong></td><td>12.71 µs (RF) – 9.21 µs (XGB)</td></tr>
+            <tr><td><strong>Số đặc trưng cần trích xuất</strong></td><td><strong>8 đặc trưng</strong> (giảm 38%)</td><td>13 đặc trưng đầy đủ</td></tr>
             <tr><td><strong>Phát hiện thiết bị ngoài tập nhãn</strong></td><td>Chưa đánh giá</td><td>Chưa đánh giá</td></tr>
             <tr><td><strong>Vai trò đề xuất</strong></td><td>Ứng viên gọn nhẹ cho Gateway</td><td>XGB cân bằng dung lượng/điểm; RF điểm cao nhất</td></tr>
           </tbody>
@@ -760,7 +760,7 @@
     <div class="running-head"><span>Chương VI · Phân tích Mất cân bằng</span><span>NT120.R12 — Nhóm 22</span></div>
     <h2 class="slide-title">7. Xử lý Mất cân bằng Lớp &amp; Phân loại 9 Nhóm</h2>
     <p class="slide-kicker">Thực nghiệm có kiểm soát (experiment_imbalance.py) — giữ nguyên phân bố thật tập Test</p>
-    <p style="font-size:13px;color:#426b52;margin:0 0 10px;"><strong>Lưu ý:</strong> Macro F1 tính trên 28 nhãn cố định từ metadata (8/9 nhóm Category xuất hiện trong Test).</p>
+    <p style="font-size:13px;color:#426b52;margin:0 0 10px;"><strong>Lưu ý:</strong> Cột F1 là điểm từng thiết bị trên Test; cả 9 nhóm Category đều xuất hiện trong Test.</p>
     <div class="content">
       <div class="grid-2">
         <div class="card">
@@ -768,22 +768,22 @@
           <table class="folio">
             <thead><tr><th>Thiết bị (Train / Test)</th><th class="num">Default F1</th><th class="num">Balanced F1</th></tr></thead>
             <tbody>
-              <tr><td>IPhone — RF (55 / 0)</td><td class="num">0.00%</td><td class="num">0.00%</td></tr>
-              <tr><td>NEST smoke — RF (73 / 4)</td><td class="num">66.67%</td><td class="num">4.26%</td></tr>
-              <tr><td>Withings scale — RF (115 / 13)</td><td class="num">72.73%</td><td class="num">66.67%</td></tr>
-              <tr class="best"><td>Belkin switch — RF (14,304 / 1,576)</td><td class="num">82.77%</td><td class="num">83.49%</td></tr>
-              <tr class="best"><td>Belkin motion — RF (16,545 / 1,651)</td><td class="num">77.18%</td><td class="num">78.00%</td></tr>
+              <tr class="best"><td>Android Phone — RF (1,439 / 408)</td><td class="num">22.22%</td><td class="num">36.74%</td></tr>
+              <tr><td>NEST smoke — RF (73 / 4)</td><td class="num">85.71%</td><td class="num">4.38%</td></tr>
+              <tr><td>Withings scale — RF (115 / 13)</td><td class="num">81.82%</td><td class="num">75.00%</td></tr>
+              <tr><td>Belkin switch — RF (14,315 / 1,579)</td><td class="num">82.77%</td><td class="num">83.50%</td></tr>
+              <tr><td>Belkin motion — RF (16,556 / 1,653)</td><td class="num">77.36%</td><td class="num">77.87%</td></tr>
             </tbody>
           </table>
-          <p style="font-size:14px;color:var(--ink-soft);margin-top:8px;">Balanced Acc: DT 85.73%→85.21%; RF 86.80%→87.75%; XGB 86.99%→87.47%. Macro F1: DT 54.99%→49.26%; RF 56.23%→54.15%; XGB 55.59%→52.93%.</p>
+          <p style="font-size:14px;color:var(--ink-soft);margin-top:8px;">Macro F1 trên Validation (16 lớp có mặt) đều giảm: DT 91.16%→82.56%; RF 95.45%→86.75%; XGB 94.90%→86.22%, nên giữ cấu hình mặc định.</p>
         </div>
         <div class="card">
-          <h3>Góc nhìn Bổ sung: Cấp Category (8 nhóm có mặt)</h3>
+          <h3>Góc nhìn Bổ sung: Cấp Category (9 nhóm)</h3>
           <div class="grid-2" style="gap:10px;margin:8px 0 12px;">
-            <div class="stat-box green"><div class="stat-val">97.60%</div><div class="stat-lbl">Accuracy (RF Category)</div></div>
-            <div class="stat-box brass"><div class="stat-val">94.35%</div><div class="stat-lbl">Macro F1 (RF Category)</div></div>
+            <div class="stat-box green"><div class="stat-val">98.14%</div><div class="stat-lbl">Accuracy (RF Category)</div></div>
+            <div class="stat-box brass"><div class="stat-val">96.00%</div><div class="stat-lbl">Macro F1 (RF Category)</div></div>
           </div>
-          <p style="font-size:15.5px;line-height:1.45;">Ở cấp danh mục chức năng (<em>Camera, Sensor/Alarm, Smart Plug/Switch, Hub, Audio/Media, Health/Wellness, Printer, Smart Light, Non-IoT</em>), hiệu năng cân bằng vượt trội nhờ giảm nhiễu giữa các thiết bị cùng hãng (như <strong>Belkin Wemo</strong>).</p>
+          <p style="font-size:15.5px;line-height:1.45;">Ở cấp danh mục chức năng (<em>Camera, Sensor/Alarm, Smart Plug/Switch, Hub, Audio/Media, Health/Wellness, Printer, Smart Light, Non-IoT</em>), nhầm lẫn giữa <strong>Android Phone</strong> và <strong>Samsung Galaxy Tab</strong> không còn là lỗi vì cùng nhóm Non-IoT. Hai thiết bị <strong>Belkin Wemo</strong> thuộc hai nhóm khác nhau nên vẫn có thể bị nhầm.</p>
         </div>
       </div>
     </div>
@@ -795,7 +795,7 @@
     <div class="ribbon">IX</div>
     <div class="running-head"><span>Chương VI · Phân tích Lỗi Chuyên sâu</span><span>NT120.R12 — Nhóm 22</span></div>
     <h2 class="slide-title">8. Ma trận Nhầm lẫn &amp; Phân tích Lỗi</h2>
-    <p class="slide-kicker">KNN đạt 94.16% Accuracy / 52.34% Macro F1 nhưng chậm nhất (418.71 µs/mẫu, 257.01 MB)</p>
+    <p class="slide-kicker">KNN đạt 94.56% Accuracy / 54.52% Macro F1 nhưng chậm nhất (478.21 µs/mẫu, 225.02 MB)</p>
     <div class="content">
       <div class="grid-2">
         <figure class="plate">
@@ -803,11 +803,12 @@
           <figcaption>Hình 1. Ma trận nhầm lẫn chuẩn hóa — Random Forest (Time-based Test 2 ngày cuối)</figcaption>
         </figure>
         <div class="card">
-          <h3>Phát hiện Nghiên cứu Đắt giá</h3>
+          <h3>Phân tích lỗi chính</h3>
           <ul class="clean">
-            <li><strong>10/28 lớp vắng mặt trong Test:</strong> Khiến Macro F1 cố định 28 nhãn (56.23%) thấp hơn nhiều so với Macro F1 trên 18 lớp thực tế có mặt (<strong>87.46%</strong>).</li>
-            <li><strong>Nhầm lẫn cùng hệ sinh thái:</strong> <em>Belkin Wemo switch</em> ↔ <em>motion sensor</em> dùng chung firmware &amp; giao thức UPnP/SSDP.</li>
-            <li><strong>Bài học:</strong> Mô hình cây (RF, XGBoost, DT) ổn định và nhanh hơn hẳn KNN trên metadata IoT 20 ngày.</li>
+            <li><strong>10/28 lớp vắng mặt trong Test:</strong> Khiến Macro F1 cố định 28 nhãn (57.59%) thấp hơn nhiều so với Macro F1 trên 18 lớp thực tế có mặt (<strong>89.59%</strong>).</li>
+            <li><strong>Nhầm lẫn cùng hệ sinh thái:</strong> <em>Belkin Wemo switch</em> ↔ <em>motion sensor</em>: 559/1,653 mẫu motion sensor bị nhận thành switch.</li>
+            <li><strong>Android Phone:</strong> Recall chỉ 12.99%; 261/408 mẫu bị nhận thành <em>Samsung Galaxy Tab</em>.</li>
+            <li><strong>Bài học:</strong> Mô hình cây (RF, XGBoost, DT) có Accuracy cao hơn và nhanh hơn hẳn KNN; riêng Macro F1 của DT (83.77%) thấp hơn KNN (84.81%).</li>
           </ul>
         </div>
       </div>
@@ -828,6 +829,7 @@
           <ul class="clean">
             <li><strong>Chọn mô hình:</strong> <span class="mono">edge_top8</span>, <span class="mono">decision_tree</span>, <span class="mono">random_forest</span>, <span class="mono">xgboost</span>.</li>
             <li><strong>Phân loại mô phỏng:</strong> Lấy mẫu cửa sổ 10 giây từ `test.csv`, tự nhận <strong>28 lớp</strong> &amp; <strong>9 nhóm Category</strong>.</li>
+            <li><strong>So với nhãn thật:</strong> Bảng hiện dự đoán, thiết bị thực tế và đúng/sai.</li>
             <li><strong>Cảnh báo confidence thấp:</strong> Thanh trượt chỉnh ngưỡng 40%–90%; chưa phải phát hiện open-set.</li>
             <li><strong>Stream mô phỏng:</strong> Quét mẫu test mỗi 2.5 giây với biểu đồ Doughnut &amp; Bar Chart.</li>
           </ul>
@@ -836,7 +838,7 @@
           <h3>Phạm vi và giới hạn</h3>
           <ul class="clean">
             <li>Latency hiển thị trong phiên mô phỏng không phải benchmark phần cứng đích.</li>
-            <li><strong>Mô hình Edge:</strong> Dashboard đọc động <span class="mono">edge_decision_tree_top8.joblib</span> (1.34 MB, 95.67% Acc / 54.37% Macro F1).</li>
+            <li><strong>Mô hình Edge:</strong> Dashboard đọc động <span class="mono">edge_decision_tree_top8.joblib</span> (1.07 MB, 95.93% Acc / 85.58% Macro F1 trên 18 lớp có mặt).</li>
             <li>Chưa đánh giá calibration confidence hoặc open-set trên thiết bị chưa biết.</li>
           </ul>
         </div>
@@ -860,8 +862,9 @@
           <h3>Hạn chế Kỹ thuật đã Ghi nhận</h3>
           <ul class="clean">
             <li><strong>Mất cân bằng dữ liệu thật:</strong> 10/28 lớp vắng mặt trong 2 ngày Test (<em>IPhone, MacBook, Blipcare...</em>).</li>
-            <li><strong>Kích thước model lớn:</strong> Random Forest nặng 333.86 MB (Tuned 508.39 MB), KNN 257.01 MB — cần lưu ngoài Git.</li>
-            <li><strong>Lưu lượng LAN-to-LAN &amp; QUIC:</strong> <span class="mono">has_http_https</span> gộp cổng 443 cả UDP.</li>
+            <li><strong>Mẫu lặp:</strong> 89.32% mẫu Test có đặc trưng trùng với Train. Trên 9,281 mẫu mới, Accuracy còn <strong>90.95%</strong> (RF), 87.65% (XGB), 80.45% (Edge).</li>
+            <li><strong>Kích thước model lớn:</strong> Random Forest nặng 318.76 MB, KNN 225.02 MB — cần lưu ngoài Git.</li>
+            <li><strong>Cổng 443 &amp; QUIC:</strong> <span class="mono">has_http_https</span> gộp cổng 443 cả UDP.</li>
             <li><strong>Thiết bị chưa từng thấy (Unknown):</strong> Ngưỡng Confidence chưa thay thế được mô hình Open-set chuyên dụng.</li>
           </ul>
         </div>
@@ -887,9 +890,9 @@
       <h2 class="slide-title" style="font-size:38px;">Kết luận &amp; Đóng góp Thành viên</h2>
       <div class="ornament">✦ ❧ ✦</div>
       <div class="grid-3" style="width:100%;margin:4px 0 8px;">
-        <div class="stat-box green"><div class="stat-val">96.97%</div><div class="stat-lbl">Accuracy Server (RF · 87.46% F1 18 lớp)</div></div>
-        <div class="stat-box brass"><div class="stat-val">1.34 MB</div><div class="stat-lbl">Edge DT Top 8 (95.67% Acc)</div></div>
-        <div class="stat-box"><div class="stat-val">94.35%</div><div class="stat-lbl">Macro F1 cấp Category (8 nhóm)</div></div>
+        <div class="stat-box green"><div class="stat-val">97.27%</div><div class="stat-lbl">Accuracy Server (RF · 89.59% F1 18 lớp)</div></div>
+        <div class="stat-box brass"><div class="stat-val">1.07 MB</div><div class="stat-lbl">Edge DT Top 8 (95.93% Acc)</div></div>
+        <div class="stat-box"><div class="stat-val">96.00%</div><div class="stat-lbl">Macro F1 cấp Category (9 nhóm)</div></div>
       </div>
       <div class="card" style="width:100%;text-align:left;">
         <table class="folio">
@@ -901,7 +904,7 @@
         </table>
       </div>
       <p style="font-family:'Playfair Display',serif;font-size:24px;font-style:italic;color:var(--crimson);margin-top:10px;">Xin trân trọng cảm ơn Quý Thầy Cô đã lắng nghe!<br>Hỏi &amp; Đáp</p>
-      <p style="font-size:14px;color:var(--ink-muted);">Mã nguồn &amp; Notebook: <span class="mono">github.com/baongdqu/iot_device_classification</span></p>
+      <p style="font-size:14px;color:var(--ink-muted);">Mã nguồn &amp; Notebook: <span class="mono">github.com/NguyenThaiHungg/iot_device_classification</span></p>
     </div>
   </section>
 
