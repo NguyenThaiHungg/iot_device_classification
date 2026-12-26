@@ -4,6 +4,7 @@ let categoryChart = null;
 let trafficChart = null;
 let isStreaming = false;
 let streamInterval = null;
+let activeRequest = null;
 let currentDevicesData = [];
 
 document.addEventListener("DOMContentLoaded", () => {
@@ -131,7 +132,10 @@ function bindEvents() {
             streamText.textContent = "⏹ Dừng mô phỏng";
             btnAutoStream.style.background = "rgba(239, 68, 68, 0.25)";
             btnAutoStream.style.borderColor = "rgba(239, 68, 68, 0.5)";
-            streamInterval = setInterval(fetchSimulationData, 2500);
+            streamInterval = setInterval(() => {
+                // Bỏ qua lượt này nếu lần gọi trước chưa xong, tránh chồng yêu cầu
+                if (!activeRequest) fetchSimulationData();
+            }, 2500);
         } else {
             streamText.textContent = "🔄 Bật mô phỏng từ test.csv";
             btnAutoStream.style.background = "";
@@ -140,43 +144,62 @@ function bindEvents() {
         }
     });
 
-    searchBox.addEventListener("input", (e) => {
-        const query = e.target.value.toLowerCase();
-        renderTable(currentDevicesData.filter(d => 
-            d.device.toLowerCase().includes(query) || 
-            d.category.toLowerCase().includes(query)
-        ));
-    });
+    // Ngưỡng do server áp dụng, nên chỉ lấy mẫu lại khi thả thanh trượt
+    thresholdSlider.addEventListener("change", () => fetchSimulationData());
+
+    searchBox.addEventListener("input", renderFilteredTable);
+}
+
+function renderFilteredTable() {
+    const query = document.getElementById("search-box").value.trim().toLowerCase();
+    renderTable(currentDevicesData.filter(d =>
+        [d.device, d.actual, d.category].some(text => text.toLowerCase().includes(query))
+    ));
+}
+
+function showError(message) {
+    const banner = document.getElementById("error-banner");
+    banner.textContent = message || "";
+    banner.hidden = !message;
 }
 
 async function fetchSimulationData() {
-    const modelId = document.getElementById("model-select").value;
-    const sampleSize = document.getElementById("sample-slider").value;
-    const threshold = parseInt(document.getElementById("threshold-slider").value) / 100;
+    // Thao tác mới của người dùng thay thế yêu cầu đang chờ
+    if (activeRequest) activeRequest.abort();
+    const controller = new AbortController();
+    activeRequest = controller;
 
     try {
         const res = await fetch("/api/simulate", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
-                model_id: modelId,
-                sample_size: sampleSize,
-                threshold: threshold
-            })
+                model_id: document.getElementById("model-select").value,
+                sample_size: Number(document.getElementById("sample-slider").value),
+                threshold: Number(document.getElementById("threshold-slider").value) / 100
+            }),
+            signal: controller.signal
         });
-
-        const data = await res.json();
-        if (data.status === "success") {
-            updateDashboard(data);
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || data.status !== "success") {
+            throw new Error(data.message || `Máy chủ trả về lỗi ${res.status}.`);
         }
+        showError("");
+        updateDashboard(data);
     } catch (err) {
+        if (err.name === "AbortError") return;
         console.error("Lỗi khi nạp dữ liệu mô phỏng:", err);
+        showError(`Không nạp được dữ liệu mô phỏng: ${err.message}`);
+    } finally {
+        if (activeRequest === controller) activeRequest = null;
     }
 }
 
 function updateDashboard(data) {
     // Cập nhật thẻ KPI
     document.getElementById("total-samples").textContent = data.total_samples;
+    document.getElementById("correct-samples").textContent =
+        `Đúng ${data.correct_samples}/${data.total_samples} mẫu so với nhãn thật`;
     document.getElementById("unique-devices").textContent = data.unique_devices;
     
     const lowConfidenceBadge = document.getElementById("low-confidence-alerts");
@@ -202,16 +225,16 @@ function updateDashboard(data) {
     categoryChart.data.datasets[0].data = catValues;
     categoryChart.update();
 
-    // Cập nhật biểu đồ Traffic (Top 10 mẫu tiêu biểu)
+    // Cập nhật biểu đồ Traffic (8 mẫu đầu tiên)
     const topDevices = data.devices.slice(0, 8);
-    trafficChart.data.labels = topDevices.map(d => d.device.replace("⚠️ Confidence thấp", "Confidence thấp").substring(0, 14));
+    trafficChart.data.labels = topDevices.map(d => d.device.substring(0, 14));
     trafficChart.data.datasets[0].data = topDevices.map(d => d.byte_rate);
     trafficChart.data.datasets[1].data = topDevices.map(d => d.pkt_rate);
     trafficChart.update();
 
     // Cập nhật Bảng danh mục
     currentDevicesData = data.devices;
-    renderTable(currentDevicesData);
+    renderFilteredTable();
 }
 
 function renderTable(devices) {
@@ -219,7 +242,7 @@ function renderTable(devices) {
     tbody.innerHTML = "";
 
     if (!devices || devices.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="8" class="text-center" style="padding: 24px; color: #9ca3af;">Không tìm thấy thiết bị nào phù hợp</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="9" class="text-center" style="padding: 24px; color: #9ca3af;">Không tìm thấy thiết bị nào phù hợp</td></tr>`;
         return;
     }
 
@@ -233,28 +256,32 @@ function renderTable(devices) {
         else if (d.category === "Audio/Media") catClass = "cat-audio";
         else if (d.category === "Non-IoT") catClass = "cat-non-iot";
 
-        const statusBadge = d.is_low_confidence
-            ? `<span class="low-confidence-badge">⚠️ Confidence thấp</span>`
-            : `<span class="normal-badge">✓ Dự đoán confidence cao</span>`;
+        const resultBadge = d.is_correct
+            ? `<span class="normal-badge">✓ Đúng</span>`
+            : `<span class="low-confidence-badge">✗ Sai</span>`;
+        const confidenceNote = d.is_low_confidence
+            ? `<div class="confidence-note">⚠️ Confidence thấp</div>`
+            : "";
 
         const confColor = d.confidence > 80 ? "#10b981" : (d.confidence > 60 ? "#f59e0b" : "#ef4444");
 
         tr.innerHTML = `
             <td style="color: #6b7280; font-weight: 600;">${d.id}</td>
             <td style="font-weight: 600;">${d.device}</td>
+            <td>${d.actual}</td>
             <td><span class="category-tag ${catClass}">${d.category}</span></td>
             <td>
                 <div class="confidence-bar">
                     <div class="confidence-fill" style="width: ${d.confidence}%; background: ${confColor};"></div>
                 </div>
-                <strong>${d.confidence}%</strong>
+                <strong>${d.confidence}%</strong>${confidenceNote}
             </td>
             <td>${d.pkt_rate}</td>
             <td>${d.byte_rate.toLocaleString()} B/s</td>
             <td>
                 <span style="font-size: 0.75rem; color: #9ca3af;">TCP: ${d.tcp_ratio}% | DNS: ${d.has_dns ? "Yes" : "No"}</span>
             </td>
-            <td>${statusBadge}</td>
+            <td>${resultBadge}</td>
         `;
         tbody.appendChild(tr);
     });

@@ -9,7 +9,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <!-- Chart.js CDN -->
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.9/dist/chart.umd.min.js"></script>
     <link rel="stylesheet" href="/static/css/style.css">
 </head>
 <body>
@@ -20,13 +20,13 @@
                 <div class="pulse-indicator"></div>
                 <div class="brand-text">
                     <h1>IoT Sentinel Guard</h1>
-                    <span class="subtext">Hệ thống Giám sát & Tự động Lập danh mục Thiết bị IoT mạng Smart Home</span>
+                    <span class="subtext">Mô phỏng nhận diện và lập danh mục thiết bị IoT trong mạng Smart Home</span>
                 </div>
             </div>
             <div class="header-badges">
                 <span class="badge badge-outline">Dataset: UNSW Sydney</span>
                 <span class="badge badge-accent">Time-based Model: Active</span>
-                <span class="badge badge-live">● Live Gateway (14:cc:20:51:33:ea)</span>
+                <span class="badge badge-live">● Mô phỏng từ tập Test</span>
             </div>
         </header>
 
@@ -35,9 +35,9 @@
             <div class="metric-card glass-panel">
                 <div class="metric-icon" style="background: rgba(59, 130, 246, 0.15); color: #3b82f6;">📡</div>
                 <div class="metric-info">
-                    <span class="metric-label">Mẫu cửa sổ đang giám sát</span>
-                    <h2 id="total-samples" class="metric-value">40</h2>
-                    <span class="metric-hint">Cửa sổ trượt 10 giây</span>
+                    <span class="metric-label">Mẫu cửa sổ đã phân loại</span>
+                    <h2 id="total-samples" class="metric-value">--</h2>
+                    <span id="correct-samples" class="metric-hint">Cửa sổ 10 giây, không chồng lấp</span>
                 </div>
             </div>
 
@@ -46,7 +46,7 @@
                 <div class="metric-info">
                     <span class="metric-label">Loại thiết bị dự đoán</span>
                     <h2 id="unique-devices" class="metric-value">--</h2>
-                    <span class="metric-hint">Khớp với {{ num_classes }} lớp thiết bị</span>
+                    <span class="metric-hint">Trong {{ num_classes }} lớp thiết bị đã học</span>
                 </div>
             </div>
 
@@ -101,6 +101,8 @@
             </div>
         </section>
 
+        <div id="error-banner" class="error-banner" role="alert" hidden></div>
+
         <!-- Analytics Charts Grid -->
         <section class="charts-grid">
             <div class="chart-card glass-panel">
@@ -124,12 +126,12 @@
             </div>
         </section>
 
-        <!-- Live Device Inventory Table -->
+        <!-- Device Inventory Table -->
         <section class="inventory-card glass-panel">
             <div class="table-header">
                 <div>
-                    <h3>Bảng Danh mục Thiết bị IoT Đang Kết nối (Device Inventory)</h3>
-                    <span class="table-subtext">Được cập nhật tự động sau mỗi cửa sổ phân tích 10 giây</span>
+                    <h3>Kết quả Phân loại từng Mẫu (Device Inventory)</h3>
+                    <span class="table-subtext">Mỗi dòng là một cửa sổ 10 giây lấy ngẫu nhiên từ tập Test, không phải lưu lượng trực tiếp</span>
                 </div>
                 <div class="table-actions">
                     <input type="text" id="search-box" class="search-input" placeholder="🔍 Tìm kiếm thiết bị...">
@@ -141,18 +143,19 @@
                     <thead>
                         <tr>
                             <th>#</th>
-                            <th>Thiết bị Dự đoán (Predicted Model)</th>
+                            <th>Thiết bị Dự đoán</th>
+                            <th>Thiết bị Thực tế</th>
                             <th>Nhóm Chức năng</th>
                             <th>Độ tin cậy (Confidence)</th>
                             <th>Tốc độ gói (pkts/s)</th>
                             <th>Băng thông (bytes/s)</th>
-                            <th>Giao thức TCP/UDP</th>
-                            <th>Trạng thái</th>
+                            <th>Giao thức</th>
+                            <th>Kết quả</th>
                         </tr>
                     </thead>
                     <tbody id="inventory-tbody">
                         <tr>
-                            <td colspan="8" class="text-center">Đang nạp dữ liệu kiểm tra...</td>
+                            <td colspan="9" class="text-center">Đang nạp dữ liệu kiểm tra...</td>
                         </tr>
                     </tbody>
                 </table>

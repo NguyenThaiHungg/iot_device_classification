@@ -7,11 +7,14 @@ Supports:
 - Dynamic metrics loaded from reports/benchmark_results.csv & models/edge_model_metadata.json
 - Random sample simulation from the preprocessed UNSW test set
 - Known-class device and category predictions
+- True labels shown next to predictions, so wrong but confident results are visible
 - Low-confidence warnings; no open-set/unknown-device detection
 """
 
 import os
+import sys
 import json
+import math
 import time
 import joblib
 import numpy as np
@@ -23,19 +26,22 @@ MODELS_DIR = os.path.join(BASE_DIR, "models")
 PREPROCESSED_DIR = os.path.join(BASE_DIR, "data_preprocessed")
 REPORTS_DIR = os.path.join(BASE_DIR, "reports")
 
+# device_config.py nằm ở thư mục gốc, còn app chạy từ application/
+sys.path.insert(0, BASE_DIR)
+from device_config import DEVICE_CATEGORY_MAP  # noqa: E402
+
+DEFAULT_MODEL = "edge_top8"
+MAX_SAMPLE_SIZE = 200
+
 app = Flask(__name__)
 
-# Tải trước Scaler, Encoders và Metadata
+# Tải trước Metadata
 print("[*] Đang khởi tạo ứng dụng IoT Monitor...")
-scaler = joblib.load(os.path.join(PREPROCESSED_DIR, "scaler.joblib"))
-label_encoder = joblib.load(os.path.join(PREPROCESSED_DIR, "label_encoder.joblib"))
-category_encoder = joblib.load(os.path.join(PREPROCESSED_DIR, "category_encoder.joblib"))
-
 with open(os.path.join(PREPROCESSED_DIR, "dataset_metadata.json"), "r", encoding="utf-8") as f:
     metadata = json.load(f)
 
 scaled_cols = metadata["scaled_columns"]
-raw_cols = metadata["feature_columns"]
+window_seconds = metadata["window_seconds"]
 device_classes = metadata["device_classes"]
 
 # Tải metadata của mô hình rút gọn Edge Top 8 nếu có
@@ -67,86 +73,78 @@ dt_kb = _model_size_kb("decision_tree.joblib")
 dt_row = benchmark_map.get("Decision Tree", {})
 rf_row = benchmark_map.get("Random Forest", {})
 xgb_row = benchmark_map.get("XGBoost", {})
+n_full = len(scaled_cols)
+
+
+def _scores(accuracy, macro_f1_present):
+    """Chuỗi điểm Test; Macro F1 tính trên các lớp có mặt trong tập Test."""
+    return f"Test {accuracy:.2f}% Acc / {macro_f1_present:.2f}% Macro F1"
+
+
+def _load_model(filename):
+    path = os.path.join(MODELS_DIR, filename)
+    if not os.path.exists(path):
+        raise SystemExit(
+            f"[!] Thiếu {path}. Hãy chạy preprocess.py, evaluate_all.py và "
+            "tune_and_prune.py ở thư mục gốc trước khi mở dashboard."
+        )
+    return joblib.load(path)
+
 
 # Tải sẵn các mô hình
 models = {
     "edge_top8": {
         "name": (
-            f"Decision Tree Top 8 (Edge — {edge_kb:.1f} KiB, "
-            f"Test {edge_metadata.get('test_accuracy', 0):.2f}% Acc / "
-            f"{edge_metadata.get('test_macro_f1', 0):.2f}% Macro F1)"
+            f"Decision Tree Top {len(edge_scaled_cols)} (Edge — {edge_kb:.1f} KiB, "
+            + _scores(edge_metadata.get("test_accuracy", 0), edge_metadata.get("test_macro_f1_present", 0))
+            + ")"
         ),
         "type": "edge",
-        "model": joblib.load(os.path.join(MODELS_DIR, "edge_decision_tree_top8.joblib")),
+        "model": _load_model("edge_decision_tree_top8.joblib"),
         "latency_us": None,
         "features": edge_scaled_cols,
     },
     "decision_tree": {
         "name": (
-            f"Decision Tree Full 15 ({dt_kb:.1f} KiB, "
-            f"{dt_row.get('Accuracy (%)', 0):.2f}% Acc)"
+            f"Decision Tree Full {n_full} ({dt_kb:.1f} KiB, "
+            + _scores(dt_row.get("Accuracy (%)", 0), dt_row.get("Macro F1 Present (%)", 0))
+            + ")"
         ),
         "type": "edge",
-        "model": joblib.load(os.path.join(MODELS_DIR, "decision_tree.joblib")),
+        "model": _load_model("decision_tree.joblib"),
         "latency_us": dt_row.get("Infer Latency (µs)"),
         "features": scaled_cols,
     },
     "random_forest": {
         "name": (
-            f"Random Forest (Server — {rf_row.get('Accuracy (%)', 0):.2f}% Acc, "
-            f"{rf_row.get('Macro F1 (%)', 0):.2f}% Macro F1)"
+            "Random Forest (Server — "
+            + _scores(rf_row.get("Accuracy (%)", 0), rf_row.get("Macro F1 Present (%)", 0))
+            + ")"
         ),
         "type": "server",
-        "model": joblib.load(os.path.join(MODELS_DIR, "random_forest.joblib")),
+        "model": _load_model("random_forest.joblib"),
         "latency_us": rf_row.get("Infer Latency (µs)"),
         "features": scaled_cols,
     },
     "xgboost": {
         "name": (
-            f"XGBoost (Server — {xgb_row.get('Accuracy (%)', 0):.2f}% Acc, "
-            f"{xgb_row.get('Macro F1 (%)', 0):.2f}% Macro F1)"
+            "XGBoost (Server — "
+            + _scores(xgb_row.get("Accuracy (%)", 0), xgb_row.get("Macro F1 Present (%)", 0))
+            + ")"
         ),
         "type": "server",
-        "model": joblib.load(os.path.join(MODELS_DIR, "xgboost.joblib")),
+        "model": _load_model("xgboost.joblib"),
         "latency_us": xgb_row.get("Infer Latency (µs)"),
         "features": scaled_cols,
     },
 }
 
-# Ánh xạ thiết bị sang Category
-DEVICE_CATEGORY_MAP = {
-    "Dropcam": "Camera",
-    "Nest Dropcam": "Camera",
-    "Samsung SmartCam": "Camera",
-    "Netatmo Welcome": "Camera",
-    "TP-Link Day Night Cloud camera": "Camera",
-    "Insteon Camera": "Camera",
-    "Withings Smart Baby Monitor": "Camera",
-    "Belkin Wemo switch": "Smart Plug/Switch",
-    "TP-Link Smart plug": "Smart Plug/Switch",
-    "iHome": "Smart Plug/Switch",
-    "Belkin wemo motion sensor": "Sensor/Alarm",
-    "NEST Protect smoke alarm": "Sensor/Alarm",
-    "Netatmo weather station": "Sensor/Alarm",
-    "Withings Smart scale": "Health/Wellness",
-    "Blipcare Blood Pressure meter": "Health/Wellness",
-    "Withings Aura smart sleep sensor": "Health/Wellness",
-    "Amazon Echo": "Audio/Media",
-    "Triby Speaker": "Audio/Media",
-    "PIX-STAR Photo-frame": "Audio/Media",
-    "Light Bulbs LiFX Smart Bulb": "Smart Light",
-    "HP Printer": "Printer",
-    "Smart Things": "Hub",
-    "Laptop": "Non-IoT",
-    "MacBook": "Non-IoT",
-    "Android Phone": "Non-IoT",
-    "IPhone": "Non-IoT",
-    "Samsung Galaxy Tab": "Non-IoT",
-    "MacBook/Iphone": "Non-IoT",
-}
-
 # Tải tập Test để giả lập dữ liệu mạng thực tế
 test_df = pd.read_csv(os.path.join(PREPROCESSED_DIR, "test.csv"))
+
+# Gọi thử mỗi mô hình một lần, để độ trễ đo được không gồm chi phí khởi động
+for _info in models.values():
+    _info["model"].predict_proba(test_df[_info["features"]].head(1).to_numpy())
 
 
 @app.route("/")
@@ -173,89 +171,83 @@ def get_available_models():
     return jsonify(model_list)
 
 
+def parse_simulation_request(data):
+    """Kiểm tra tham số của /api/simulate; ném ValueError kèm thông báo nếu sai."""
+    if not isinstance(data, dict):
+        raise ValueError("Nội dung gửi lên phải là một JSON object.")
+
+    model_id = data.get("model_id", DEFAULT_MODEL)
+    if not isinstance(model_id, str) or model_id not in models:
+        raise ValueError(f"model_id không hợp lệ. Các giá trị cho phép: {', '.join(models)}.")
+
+    sample_size = data.get("sample_size", 40)
+    if type(sample_size) is not int or not 1 <= sample_size <= MAX_SAMPLE_SIZE:
+        raise ValueError(f"sample_size phải là số nguyên từ 1 đến {MAX_SAMPLE_SIZE}.")
+
+    threshold = data.get("threshold", 0.60)
+    if type(threshold) not in (int, float) or not math.isfinite(threshold) or not 0 <= threshold <= 1:
+        raise ValueError("threshold phải là số từ 0 đến 1.")
+
+    return model_id, sample_size, float(threshold)
+
+
 @app.route("/api/simulate", methods=["POST"])
 def simulate_traffic():
-    """
-    Giả lập luồng gói tin đến Router, phân loại bằng mô hình đã chọn.
-    """
-    data = request.json or {}
-    model_key = data.get("model_id", "decision_tree")
-    sample_size = max(1, min(int(data.get("sample_size", 40)), 200))
-    confidence_threshold = float(data.get("threshold", 0.60))
-
-    if model_key not in models:
-        model_key = "decision_tree"
+    """Lấy mẫu ngẫu nhiên từ tập Test và phân loại bằng mô hình đã chọn."""
+    try:
+        model_key, sample_size, confidence_threshold = parse_simulation_request(
+            request.get_json(silent=True)
+        )
+    except ValueError as err:
+        return jsonify({"status": "error", "message": str(err)}), 400
 
     selected_model_info = models[model_key]
     model = selected_model_info["model"]
 
-    # Lấy mẫu ngẫu nhiên từ tập Test
-    feature_cols = selected_model_info.get("features", scaled_cols)
-    sample_rows = test_df.sample(n=min(sample_size, len(test_df))).copy()
-    X_input = sample_rows[feature_cols].values
+    sample_rows = test_df.sample(n=min(sample_size, len(test_df)))
+    X_input = sample_rows[selected_model_info["features"]].to_numpy()
 
-    # Đo thời gian suy diễn thực tế bằng bộ đếm độ phân giải cao
+    # Một lần predict_proba cho cả nhãn lẫn độ tin cậy; chỉ đo thời gian của mô hình
     t0 = time.perf_counter()
-    predictions = model.predict(X_input)
-
-    if hasattr(model, "predict_proba"):
-        probas = model.predict_proba(X_input)
-        confidences = np.max(probas, axis=1)
-    else:
-        confidences = np.ones(len(predictions)) * 0.95
-
+    probas = model.predict_proba(X_input)
     infer_time_ms = (time.perf_counter() - t0) * 1000
+
+    best = probas.argmax(axis=1)
+    predictions = model.classes_[best]
+    confidences = probas[np.arange(len(best)), best]
 
     results = []
     category_counts = {}
-    total_bandwidth_bytes = 0
-    low_confidence_count = 0
-
-    for i in range(len(sample_rows)):
-        pred_label_id = predictions[i]
-        dev_name = device_classes[pred_label_id] if pred_label_id < len(device_classes) else "Unknown"
-        conf = float(confidences[i])
-        cat = DEVICE_CATEGORY_MAP.get(dev_name, "Other")
-
-        is_low_confidence = conf < confidence_threshold
-        if is_low_confidence:
-            low_confidence_count += 1
-            dev_display = f"⚠️ Confidence thấp ({conf*100:.1f}%)"
-        else:
-            dev_display = dev_name
-
-        pkt_rate = float(sample_rows.iloc[i].get("raw_pkt_rate", 5.0))
-        byte_rate = float(sample_rows.iloc[i].get("raw_byte_rate", 500.0))
-        total_bandwidth_bytes += byte_rate * 10
-
-        category_counts[cat] = category_counts.get(cat, 0) + 1
-
+    for i, row in enumerate(sample_rows.to_dict("records")):
+        device = device_classes[predictions[i]]
+        category = DEVICE_CATEGORY_MAP.get(device, "Other")
+        confidence = float(confidences[i])
+        category_counts[category] = category_counts.get(category, 0) + 1
         results.append({
             "id": i + 1,
-            "device": dev_display,
-            "actual": sample_rows.iloc[i]["device"],
-            "category": cat,
-            "confidence": round(conf * 100, 1),
-            "is_low_confidence": is_low_confidence,
-            "pkt_rate": round(pkt_rate, 1),
-            "byte_rate": round(byte_rate, 1),
-            "tcp_ratio": round(float(sample_rows.iloc[i].get("raw_tcp_ratio", 0.8)) * 100, 1),
-            "has_dns": bool(sample_rows.iloc[i].get("raw_has_dns", 0)),
+            "device": device,
+            "actual": row["device"],
+            "is_correct": device == row["device"],
+            "category": category,
+            "confidence": round(confidence * 100, 1),
+            "is_low_confidence": confidence < confidence_threshold,
+            "pkt_rate": round(row["raw_pkt_count"] / window_seconds, 1),
+            "byte_rate": round(row["raw_byte_count"] / window_seconds, 1),
+            "tcp_ratio": round(row["raw_tcp_ratio"] * 100, 1),
+            "has_dns": bool(row["raw_has_dns"]),
         })
-
-    unique_devices = len(set(r["device"] for r in results if not r["is_low_confidence"]))
 
     return jsonify({
         "status": "success",
         "model_used": selected_model_info["name"],
         "model_type": selected_model_info["type"],
         "infer_time_ms": round(infer_time_ms, 2),
-        "avg_latency_us": round((infer_time_ms / len(sample_rows)) * 1000, 2),
+        "avg_latency_us": round(infer_time_ms / len(results) * 1000, 2),
         "total_samples": len(results),
-        "unique_devices": unique_devices,
-        "low_confidence_alerts": low_confidence_count,
+        "correct_samples": sum(r["is_correct"] for r in results),
+        "unique_devices": len({r["device"] for r in results if not r["is_low_confidence"]}),
+        "low_confidence_alerts": sum(r["is_low_confidence"] for r in results),
         "category_counts": category_counts,
-        "total_bandwidth_kb": round(total_bandwidth_bytes / 1024, 1),
         "devices": results,
     })
 
