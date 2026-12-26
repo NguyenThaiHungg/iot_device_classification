@@ -4,6 +4,8 @@ Evaluate All Models - Stage 2: Machine Learning Model Training & Benchmark
 Topic: IoT Device Classification (NT120)
 Dataset: UNSW Smart Home IoT Traffic Dataset
 Strategy: Time-Based Split Evaluation
+- Fit trên Train, chọn mô hình tốt nhất bằng Macro F1 trên Validation.
+- Test chỉ dùng để báo cáo, không tham gia chọn mô hình.
 
 Models:
 - Baseline 0: DummyClassifier (Majority Class / Floor Metric)
@@ -16,6 +18,7 @@ Models:
 
 Outputs:
 - reports/benchmark_results.csv
+- reports/per_class_results.csv
 - reports/figures/confusion_matrix_best.png
 - reports/figures/feature_importance.png
 - reports/figures/model_comparison.png
@@ -46,9 +49,9 @@ from sklearn.metrics import (
     recall_score,
     f1_score,
     confusion_matrix,
-    classification_report
+    precision_recall_fscore_support,
 )
-from metrics_utils import macro_f1_score_fixed_labels
+from metrics_utils import macro_f1_score_fixed_labels, macro_f1_score_present_labels
 
 # ==================== CẤU HÌNH ====================
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -66,36 +69,28 @@ TARGET_TASK = "device_label"  # "device_label" (28 classes) hoặc "category_lab
 
 
 def load_data():
-    """Nạp dữ liệu train, test và metadata từ data_preprocessed/"""
-    train_path = os.path.join(PREPROCESSED_DIR, "train.csv")
-    test_path = os.path.join(PREPROCESSED_DIR, "test.csv")
-    meta_path = os.path.join(PREPROCESSED_DIR, "dataset_metadata.json")
-
-    print("[*] Đang tải tập Train và Test...")
-    train_df = pd.read_csv(train_path)
-    test_df = pd.read_csv(test_path)
-
-    with open(meta_path, "r", encoding="utf-8") as f:
+    """Nạp dữ liệu train, val, test và metadata từ data_preprocessed/"""
+    print("[*] Đang tải tập Train, Validation và Test...")
+    with open(os.path.join(PREPROCESSED_DIR, "dataset_metadata.json"), "r", encoding="utf-8") as f:
         metadata = json.load(f)
 
     scaled_cols = metadata["scaled_columns"]
-    raw_feature_cols = metadata["feature_columns"]
     classes = metadata["device_classes"] if TARGET_TASK == "device_label" else metadata["category_classes"]
 
-    X_train = train_df[scaled_cols].values
-    y_train = train_df[TARGET_TASK].values
-
-    X_test = test_df[scaled_cols].values
-    y_test = test_df[TARGET_TASK].values
-
-    print(f"    -> X_train: {X_train.shape}, y_train: {y_train.shape}")
-    print(f"    -> X_test : {X_test.shape}, y_test : {y_test.shape}")
+    splits = {}
+    for split in ("train", "val", "test"):
+        df = pd.read_csv(
+            os.path.join(PREPROCESSED_DIR, f"{split}.csv"),
+            usecols=scaled_cols + [TARGET_TASK],
+        )
+        splits[split] = (df[scaled_cols].to_numpy(), df[TARGET_TASK].to_numpy())
+        print(f"    -> {split:5s}: X={splits[split][0].shape}")
     print(f"    -> Số lớp mục tiêu: {len(classes)} ({TARGET_TASK})")
-    
-    return X_train, y_train, X_test, y_test, scaled_cols, raw_feature_cols, classes
+
+    return splits, metadata["feature_columns"], classes
 
 
-def get_models(n_classes):
+def get_models():
     """Khởi tạo danh sách các mô hình từ Baseline đến nâng cao"""
     models = {
         # 1. Mốc sàn tối thiểu (Trivial Baseline)
@@ -105,8 +100,7 @@ def get_models(n_classes):
         "Logistic Regression": LogisticRegression(
             max_iter=300, 
             solver="lbfgs", 
-            random_state=RANDOM_STATE, 
-            n_jobs=-1
+            random_state=RANDOM_STATE
         ),
 
         # 3. Cây quyết định đơn lẻ (Single Tree)
@@ -155,66 +149,89 @@ def get_models(n_classes):
     return models
 
 
-def evaluate_model(name, model, X_train, y_train, X_test, y_test, n_classes):
-    """Huấn luyện và đo đạc toàn diện chỉ số cho một mô hình"""
+def evaluate_model(name, model, splits, n_classes):
+    """Huấn luyện trên Train; đo Macro F1 trên Validation và toàn bộ chỉ số trên Test."""
     print(f"\n[{name}] Bắt đầu huấn luyện...")
-    
-    # Chạy đồng nhất toàn bộ 7 mô hình trên cùng tập Train/Test đầy đủ (không lấy tập con riêng cho KNN)
-    cur_X_train, cur_y_train = X_train, y_train
-    cur_X_test, cur_y_test = X_test, y_test
-
-    t0 = time.time()
-    model.fit(cur_X_train, cur_y_train)
-    train_time = time.time() - t0
-
-    # Đo thời gian suy diễn (Inference latency)
-    t_inf_start = time.time()
-    y_pred = model.predict(cur_X_test)
-    total_inf_time = time.time() - t_inf_start
-    inf_latency_us = (total_inf_time / len(cur_X_test)) * 1_000_000  # micro giây / mẫu
-
-    # Tính toán các chỉ số
-    acc = accuracy_score(cur_y_test, y_pred)
-    bal_acc = balanced_accuracy_score(cur_y_test, y_pred)
+    X_train, y_train = splits["train"]
+    X_val, y_val = splits["val"]
+    X_test, y_test = splits["test"]
     class_ids = np.arange(n_classes)
-    macro_prec = precision_score(
-        cur_y_test, y_pred, labels=class_ids, average="macro", zero_division=0
-    )
-    macro_rec = recall_score(
-        cur_y_test, y_pred, labels=class_ids, average="macro", zero_division=0
-    )
-    macro_f1 = macro_f1_score_fixed_labels(cur_y_test, y_pred, class_ids)
-    weighted_f1 = f1_score(cur_y_test, y_pred, average="weighted", zero_division=0)
 
-    print(f"    -> Train Time    : {train_time:.2f}s")
-    print(f"    -> Infer Latency : {inf_latency_us:.2f} µs/mẫu")
-    print(f"    -> Accuracy      : {acc*100:.2f}%")
-    print(f"    -> Macro F1      : {macro_f1*100:.2f}%")
-    print(f"    -> Weighted F1   : {weighted_f1*100:.2f}%")
+    t0 = time.perf_counter()
+    model.fit(X_train, y_train)
+    train_time = time.perf_counter() - t0
+
+    val_pred = model.predict(X_val)
+
+    # Đo thời gian suy diễn (Inference latency) theo lô trên toàn bộ Test
+    t0 = time.perf_counter()
+    y_pred = model.predict(X_test)
+    inf_latency_us = (time.perf_counter() - t0) / len(X_test) * 1_000_000
+
+    def pct(value):
+        return round(value * 100, 2)
 
     metrics = {
         "Model": name,
-        "Accuracy (%)": round(acc * 100, 2),
-        "Balanced Acc (%)": round(bal_acc * 100, 2),
-        "Macro Precision (%)": round(macro_prec * 100, 2),
-        "Macro Recall (%)": round(macro_rec * 100, 2),
-        "Macro F1 (%)": round(macro_f1 * 100, 2),
-        "Weighted F1 (%)": round(weighted_f1 * 100, 2),
+        "Accuracy (%)": pct(accuracy_score(y_test, y_pred)),
+        "Balanced Acc (%)": pct(balanced_accuracy_score(y_test, y_pred)),
+        "Macro Precision (%)": pct(precision_score(y_test, y_pred, labels=class_ids, average="macro", zero_division=0)),
+        "Macro Recall (%)": pct(recall_score(y_test, y_pred, labels=class_ids, average="macro", zero_division=0)),
+        "Macro F1 (%)": pct(macro_f1_score_fixed_labels(y_test, y_pred, class_ids)),
+        "Macro F1 Present (%)": pct(macro_f1_score_present_labels(y_test, y_pred)),
+        "Weighted F1 (%)": pct(f1_score(y_test, y_pred, average="weighted", zero_division=0)),
+        "Val Accuracy (%)": pct(accuracy_score(y_val, val_pred)),
+        "Val Macro F1 Present (%)": pct(macro_f1_score_present_labels(y_val, val_pred)),
         "Train Time (s)": round(train_time, 2),
-        "Infer Latency (µs)": round(inf_latency_us, 2)
+        "Infer Latency (µs)": round(inf_latency_us, 2),
     }
+    print(f"    -> Train {train_time:.2f}s | Infer {inf_latency_us:.2f} µs/mẫu")
+    print(f"    -> Val  Macro F1 (lớp có mặt): {metrics['Val Macro F1 Present (%)']:.2f}%")
+    print(f"    -> Test Accuracy {metrics['Accuracy (%)']:.2f}% | Macro F1 {metrics['Macro F1 (%)']:.2f}% "
+          f"({n_classes} nhãn) / {metrics['Macro F1 Present (%)']:.2f}% (lớp có mặt)")
+    return metrics, y_pred
 
-    return metrics, y_pred, cur_y_test
+
+def build_per_class_table(y_train, y_true, y_pred, classes):
+    """Bảng kết quả từng lớp trên Test, kèm lớp bị nhầm sang nhiều nhất."""
+    class_ids = np.arange(len(classes))
+    cm = confusion_matrix(y_true, y_pred, labels=class_ids)
+    precision, recall, f1, support = precision_recall_fscore_support(
+        y_true, y_pred, labels=class_ids, zero_division=0
+    )
+    rows = []
+    for i, device in enumerate(classes):
+        present = support[i] > 0
+        errors = cm[i].copy()
+        errors[i] = 0
+        rows.append({
+            "Device": device,
+            "Train Samples": int((y_train == i).sum()),
+            "Test Samples": int(support[i]),
+            # Lớp không có mẫu Test thì không có điểm, để trống thay vì ghi 0
+            "Precision (%)": round(precision[i] * 100, 2) if present else np.nan,
+            "Recall (%)": round(recall[i] * 100, 2) if present else np.nan,
+            "F1 (%)": round(f1[i] * 100, 2) if present else np.nan,
+            "Top Confusion": classes[errors.argmax()] if errors.sum() else "",
+            "Top Confusion Samples": int(errors.max()),
+            "False Positives": int(cm[:, i].sum() - cm[i, i]),
+        })
+    return pd.DataFrame(rows).sort_values("F1 (%)", na_position="last")
 
 
 def plot_model_comparison(results_df):
-    """Vẽ biểu đồ so sánh Accuracy và Macro F1 giữa các mô hình"""
+    """Vẽ biểu đồ so sánh Accuracy và hai cách tính Macro F1 giữa các mô hình"""
     fig, ax = plt.subplots(figsize=(12, 6))
     x = np.arange(len(results_df))
-    width = 0.35
-
-    rects1 = ax.bar(x - width/2, results_df["Accuracy (%)"], width, label="Accuracy (%)", color="#2b5c8f")
-    rects2 = ax.bar(x + width/2, results_df["Macro F1 (%)"], width, label="Macro F1 (%)", color="#e27c38")
+    width = 0.27
+    series = [
+        ("Accuracy (%)", "Accuracy", "#2b5c8f"),
+        ("Macro F1 Present (%)", "Macro F1 (lớp có mặt trong Test)", "#3f9c7a"),
+        ("Macro F1 (%)", "Macro F1 (toàn bộ nhãn)", "#e27c38"),
+    ]
+    for k, (column, label, color) in enumerate(series):
+        bars = ax.bar(x + (k - 1) * width, results_df[column], width, label=label, color=color)
+        ax.bar_label(bars, fmt="%.1f", padding=3, fontsize=8)
 
     ax.set_ylabel("Điểm phần trăm (%)", fontsize=12)
     ax.set_title("So sánh Hiệu năng các Mô hình (Time-based Test Set)", fontsize=14, fontweight="bold")
@@ -223,16 +240,6 @@ def plot_model_comparison(results_df):
     ax.legend(fontsize=11)
     ax.set_ylim(0, 110)
     ax.grid(axis="y", linestyle="--", alpha=0.7)
-
-    # Hiển thị số liệu trên cột
-    for rect in rects1:
-        h = rect.get_height()
-        ax.annotate(f"{h:.1f}", (rect.get_x() + rect.get_width()/2, h),
-                    xytext=(0, 3), textcoords="offset points", ha="center", va="bottom", fontsize=9)
-    for rect in rects2:
-        h = rect.get_height()
-        ax.annotate(f"{h:.1f}", (rect.get_x() + rect.get_width()/2, h),
-                    xytext=(0, 3), textcoords="offset points", ha="center", va="bottom", fontsize=9)
 
     plt.tight_layout()
     chart_path = os.path.join(FIGURES_DIR, "model_comparison.png")
@@ -251,7 +258,7 @@ def plot_feature_importance(model, feature_names):
 
         plt.figure(figsize=(10, 6))
         colors = sns.color_palette("viridis", len(sorted_names))
-        sns.barplot(x=sorted_vals, y=sorted_names, palette=colors)
+        sns.barplot(x=sorted_vals, y=sorted_names, hue=sorted_names, palette=colors, legend=False)
         plt.title("Độ quan trọng của các Đặc trưng (Feature Importance - Random Forest)", fontsize=13, fontweight="bold")
         plt.xlabel("Mức độ quan trọng tương đối", fontsize=11)
         plt.ylabel("Đặc trưng lưu lượng (10s Window)", fontsize=11)
@@ -301,78 +308,47 @@ def main():
     start_all = time.time()
 
     # 1. Nạp dữ liệu
-    X_train, y_train, X_test, y_test, scaled_cols, raw_feature_cols, classes = load_data()
+    splits, raw_feature_cols, classes = load_data()
+    y_train, y_test = splits["train"][1], splits["test"][1]
 
-    # 2. Khởi tạo danh sách mô hình
-    models = get_models(len(classes))
-    results = []
-    trained_models = {}
-    preds_dict = {}
-
-    # 3. Huấn luyện và đánh giá từng mô hình
-    for name, model in models.items():
-        metrics, y_pred, cur_y_test = evaluate_model(
-            name, model, X_train, y_train, X_test, y_test, len(classes)
-        )
+    # 2. Huấn luyện và đánh giá từng mô hình
+    results, trained_models, preds = [], {}, {}
+    for name, model in get_models().items():
+        metrics, preds[name] = evaluate_model(name, model, splits, len(classes))
         results.append(metrics)
         trained_models[name] = model
-        preds_dict[name] = (cur_y_test, y_pred)
 
-    # 4. Tạo bảng so sánh kết quả
     results_df = pd.DataFrame(results)
     csv_results_path = os.path.join(REPORTS_DIR, "benchmark_results.csv")
     results_df.to_csv(csv_results_path, index=False)
     print(f"\n[*] Đã lưu bảng tổng kết số liệu vào: {csv_results_path}")
-
-    # In bảng tổng kết ra màn hình terminal
-    print("\n" + "=" * 70)
-    print("BẢNG TỔNG KẾT KẾT QUẢ SO SÁNH CÁC MÔ HÌNH (GIAI ĐOẠN 2)")
-    print("=" * 70)
     print(results_df.to_string(index=False))
 
-    # 5. Xác định mô hình tốt nhất (dựa trên Macro F1 cao nhất)
-    # Loại trừ Dummy
-    valid_results = results_df[results_df["Model"] != "Dummy (Majority)"]
-    best_row = valid_results.loc[valid_results["Macro F1 (%)"].idxmax()]
+    # 3. Chọn mô hình tốt nhất bằng Validation (không nhìn vào Test)
+    candidates = results_df[results_df["Model"] != "Dummy (Majority)"]
+    best_row = candidates.loc[candidates["Val Macro F1 Present (%)"].idxmax()]
     best_model_name = best_row["Model"]
-    best_model = trained_models[best_model_name]
-    print(f"\n🏆 MÔ HÌNH TỐT NHẤT: {best_model_name} (Macro F1 = {best_row['Macro F1 (%)']}%)")
+    print(f"\n[*] MÔ HÌNH ĐƯỢC CHỌN (theo Validation): {best_model_name} "
+          f"(Val Macro F1 = {best_row['Val Macro F1 Present (%)']}%, "
+          f"Test Macro F1 = {best_row['Macro F1 Present (%)']}% trên lớp có mặt)")
 
-    # 6. Lưu toàn bộ mô hình và mô hình tốt nhất
+    # 4. Lưu toàn bộ mô hình và mô hình được chọn
     for model_name, mdl in trained_models.items():
         slug = model_name.lower().replace(" ", "_").replace("(", "").replace(")", "").replace("=", "")
-        mdl_path = os.path.join(MODELS_DIR, f"{slug}.joblib")
-        joblib.dump(mdl, mdl_path)
-    
-    best_model_path = os.path.join(MODELS_DIR, "best_model.joblib")
-    joblib.dump(best_model, best_model_path)
+        joblib.dump(mdl, os.path.join(MODELS_DIR, f"{slug}.joblib"))
+    joblib.dump(trained_models[best_model_name], os.path.join(MODELS_DIR, "best_model.joblib"))
     print(f"[*] Đã lưu toàn bộ {len(trained_models)} mô hình vào: {MODELS_DIR}")
-    print(f"    -> Mô hình tốt nhất: {best_model_path}")
 
-    # 7. Trực quan hóa
+    # 5. Trực quan hóa
     plot_model_comparison(results_df)
+    plot_feature_importance(trained_models["Random Forest"], raw_feature_cols)
+    plot_confusion_matrix_heatmap(y_test, preds[best_model_name], classes, best_model_name)
 
-    rf_model = trained_models.get("Random Forest")
-    if rf_model:
-        plot_feature_importance(rf_model, raw_feature_cols)
-
-    best_y_true, best_y_pred = preds_dict[best_model_name]
-    plot_confusion_matrix_heatmap(best_y_true, best_y_pred, classes, best_model_name)
-
-    # 8. In báo cáo chi tiết theo từng lớp của mô hình tốt nhất
-    print("\n" + "=" * 70)
-    print(f"BÁO CÁO CHI TIẾT TỪNG LỚP (CLASSIFICATION REPORT) — {best_model_name}")
-    print("=" * 70)
-    class_ids = np.arange(len(classes))
-    print(
-        classification_report(
-            best_y_true,
-            best_y_pred,
-            labels=class_ids,
-            target_names=classes,
-            zero_division=0,
-        )
-    )
+    # 6. Báo cáo chi tiết theo từng lớp của mô hình được chọn
+    per_class_df = build_per_class_table(y_train, y_test, preds[best_model_name], classes)
+    per_class_df.to_csv(os.path.join(REPORTS_DIR, "per_class_results.csv"), index=False)
+    print(f"\nKẾT QUẢ TỪNG LỚP TRÊN TEST — {best_model_name}")
+    print(per_class_df.to_string(index=False))
 
     total_time = time.time() - start_all
     print("=" * 70)
