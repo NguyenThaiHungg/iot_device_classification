@@ -1,6 +1,6 @@
 {
     "split_strategy": "time-based",
-    "created_at": "2026-12-19 21:41:47",
+    "created_at": "2026-12-26 12:21:25",
     "window_seconds": 10,
     "train_files": [
         "16-09-23.csv",
@@ -31,9 +31,11 @@
     "train_raw_packets": 13544056,
     "val_raw_packets": 901179,
     "test_raw_packets": 6615819,
-    "train_samples": 983062,
-    "val_samples": 103386,
-    "test_samples": 86930,
+    "train_samples": 983108,
+    "val_samples": 103388,
+    "test_samples": 86935,
+    "val_dropped_unseen": 0,
+    "test_dropped_unseen": 0,
     "feature_columns": [
         "pkt_count",
         "byte_count",
@@ -47,9 +49,7 @@
         "has_dns",
         "has_http_https",
         "has_ntp",
-        "pkt_rate",
-        "byte_rate",
-        "iat_approx"
+        "active_seconds"
     ],
     "scaled_columns": [
         "pkt_count_scaled",
@@ -64,9 +64,7 @@
         "has_dns_scaled",
         "has_http_https_scaled",
         "has_ntp_scaled",
-        "pkt_rate_scaled",
-        "byte_rate_scaled",
-        "iat_approx_scaled"
+        "active_seconds_scaled"
     ],
     "device_classes": [
         "Amazon Echo",
