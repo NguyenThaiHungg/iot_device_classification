@@ -49,3 +49,7 @@ models/knn_k5.joblib
 data_preprocessed/train.csv
 data_preprocessed/val.csv
 data_preprocessed/test.csv
+
+# Local-only course files (student lists, notebook backup)
+course/*Danh sach dang ky*.pdf
+course/*backup.ipynb
