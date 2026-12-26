@@ -44,16 +44,17 @@ Bộ dữ liệu được thu thập từ mô hình Smart Home Testbed thực t�
 
 ## 3. Quy trình Tiền xử lý & Trích xuất đặc trưng (Pre-processing Pipeline)
 
-Quy trình được tự động hóa trong `preprocess.py` (tổng thời gian chạy trên 20 ngày: **56.71 giây**).
+Quy trình được tự động hóa trong `preprocess.py` (tổng thời gian chạy trên 20 ngày: **193.94 giây**).
 
 ### Bước 1: Gán nhãn thiết bị & Xác định hướng lưu lượng
 - Sử dụng địa chỉ MAC của Router Gateway LAN (`14:cc:20:51:33:ea`) làm mốc:
   - `eth.src` khớp danh sách thiết bị và khác Gateway → **Outbound** (`is_outbound = 1`).
   - `eth.dst` khớp danh sách thiết bị và khác Gateway → **Inbound** (`is_outbound = 0`).
+- Gói trao đổi giữa hai thiết bị trong mạng được tính cho **cả hai**: outbound ở bên gửi, inbound ở bên nhận.
 - Lọc bỏ các gói broadcast không xác định hoặc gói nội bộ giữa các Router.
 
 ### Bước 2: Gom cụm theo cửa sổ thời gian (Time-Window Aggregation — 10s)
-Dữ liệu của mỗi thiết bị được gom theo cửa sổ cố định không chồng lấp $T = 10$ giây (`window_id = TIME // 10`). Trong mỗi cửa sổ trích xuất **15 đặc trưng thống kê**:
+Dữ liệu của mỗi thiết bị được gom theo cửa sổ cố định không chồng lấp $T = 10$ giây (`window_id = TIME // 10`). Trong mỗi cửa sổ trích xuất **13 đặc trưng thống kê**:
 
 | STT | Tên đặc trưng | Mô tả ý nghĩa mạng |
 | :---: | :--- | :--- |
@@ -63,29 +64,27 @@ Dữ liệu của mỗi thiết bị được gom theo cửa sổ cố định k
 | 4 | `size_max` | Kích thước gói tin lớn nhất (bytes) |
 | 5 | `size_mean` | Kích thước gói tin trung bình (bytes) |
 | 6 | `size_std` | Độ lệch chuẩn kích thước gói (độ biến thiên payload) |
-| 7 | `pkt_rate` | Tốc độ truyền gói (`pkt_count / 10s`) |
-| 8 | `byte_rate` | Băng thông tiêu thụ (`byte_count / 10s`) |
-| 9 | `iat_approx` | Khoảng cách thời gian trung bình giữa 2 gói liên tiếp |
-| 10 | `out_ratio` | Tỷ lệ gói tin gửi đi so với tổng số gói (`Outbound / Total`) |
-| 11 | `tcp_ratio` | Tỷ lệ gói tin sử dụng giao thức TCP |
-| 12 | `udp_ratio` | Tỷ lệ gói tin sử dụng giao thức UDP |
-| 13 | `has_dns` | Cờ nhị phân: có truy vấn DNS (Port 53) hay không |
-| 14 | `has_http_https` | Cờ nhị phân: có dùng web/API traffic (Port 80/443) hay không |
-| 15 | `has_ntp` | Cờ nhị phân: có đồng bộ thời gian mạng (Port 123) hay không |
+| 7 | `active_seconds` | Số giây có lưu lượng trong cửa sổ (1–10) |
+| 8 | `out_ratio` | Tỷ lệ gói tin gửi đi so với tổng số gói (`Outbound / Total`) |
+| 9 | `tcp_ratio` | Tỷ lệ gói tin sử dụng giao thức TCP |
+| 10 | `udp_ratio` | Tỷ lệ gói tin sử dụng giao thức UDP |
+| 11 | `has_dns` | Cờ nhị phân: có truy vấn DNS (Port 53) hay không |
+| 12 | `has_http_https` | Cờ nhị phân: có dùng web/API traffic (Port 80/443) hay không |
+| 13 | `has_ntp` | Cờ nhị phân: có đồng bộ thời gian mạng (Port 123) hay không |
 
-*(Tối ưu hiệu năng: `time_span` được tính vectorized qua `time_max - time_min` thay cho lambda Python.)*
+*Đã bỏ khỏi bộ đặc trưng:* `pkt_rate` và `byte_rate` (đúng bằng `pkt_count` và `byte_count` chia 10, không thêm thông tin); `iat_approx` (cột `TIME` gốc chỉ chính xác đến giây nên không đo được khoảng cách giữa các gói).
 
 ### Bước 3: Chiến lược phân chia Time-based Split (16 / 2 / 2 ngày)
 Để tận dụng toàn bộ **20 ngày dữ liệu** và tránh rò rỉ dữ liệu theo thời gian (*Temporal Data Leakage*):
 - **Tập Train (16 ngày):** `16-09-23.csv` → `16-10-08.csv`
   - Số gói tin thô đã xử lý: **13,544,056 gói**.
-  - Số mẫu đặc trưng cửa sổ 10s: **983,062 mẫu**.
+  - Số mẫu đặc trưng cửa sổ 10s: **983,108 mẫu**.
 - **Tập Validation (2 ngày):** `16-10-09.csv`, `16-10-10.csv`
   - Số gói tin thô đã xử lý: **901,179 gói**.
-  - Số mẫu đặc trưng cửa sổ 10s: **103,386 mẫu**.
+  - Số mẫu đặc trưng cửa sổ 10s: **103,388 mẫu**.
 - **Tập Test cuối (2 ngày):** `16-10-11.csv`, `16-10-12.csv`
   - Số gói tin thô đã xử lý: **6,615,819 gói**.
-  - Số mẫu đặc trưng cửa sổ 10s: **86,930 mẫu**.
+  - Số mẫu đặc trưng cửa sổ 10s: **86,935 mẫu**.
 
 ### Bước 4: Chuẩn hóa đặc trưng & Mã hóa nhãn
 1. **Chuẩn hóa giá trị số (`StandardScaler`):**
@@ -103,9 +102,9 @@ Sau khi thực thi `preprocess.py`, toàn bộ dữ liệu được lưu tại `
 
 ```
 data_preprocessed/
-├── train.csv                # Tập huấn luyện 16 ngày (983,062 mẫu)
-├── val.csv                  # Tập validation 2 ngày (103,386 mẫu)
-├── test.csv                 # Tập kiểm thử 2 ngày (86,930 mẫu)
+├── train.csv                # Tập huấn luyện 16 ngày (983,108 mẫu)
+├── val.csv                  # Tập validation 2 ngày (103,388 mẫu)
+├── test.csv                 # Tập kiểm thử 2 ngày (86,935 mẫu)
 ├── scaler.joblib            # StandardScaler (fit chỉ trên Train)
 ├── label_encoder.joblib     # LabelEncoder (28 classes)
 ├── category_encoder.joblib  # Category Encoder (9 classes)

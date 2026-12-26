@@ -13,29 +13,37 @@
 Giảm số lượng đặc trưng đầu vào để mô hình nhẹ hơn, fit/suy diễn nhanh hơn khi hướng tới triển khai trên Router gia đình hoặc Gateway (Raspberry Pi, OpenWrt) nhưng vẫn duy trì độ chính xác cao (`>95%`).
 
 ### 1.2 Quy trình tuning & kết quả Validation (`16-10-09`, `16-10-10`)
-- **Siêu tham số:** Được tìm bằng RandomizedSearchCV (3-fold ForwardDaySplit, `n_iter=8`) trên **4 ngày cuối tập Train** (`16-10-05` → `16-10-08`, `243,929` mẫu).
-  - Best CV Macro F1 **Random Forest Full 15:** `60.02%` (`n_estimators=200`, `max_features=0.8`, `max_depth=None`, `min_samples_split=2`, `min_samples_leaf=1`).
-  - Best CV Macro F1 **Decision Tree Full 15:** `57.88%` (`criterion='entropy'`, `min_samples_split=20`, `min_samples_leaf=1`, `max_depth=None`).
+- **Siêu tham số:** Được tìm bằng RandomizedSearchCV (3-fold ForwardDaySplit, `n_iter=8`) trên **4 ngày cuối tập Train** (`16-10-05` → `16-10-08`, `243,960` mẫu).
+  - Mỗi bộ tham số tìm được phải thắng cấu hình mặc định trên Validation mới được dùng:
+
+| Mô hình | Cấu hình | Val Accuracy | Val Macro F1 (16 lớp có mặt) | Được chọn |
+| :--- | :--- | :---: | :---: | :---: |
+| Random Forest | Default | 97.94% | 95.45% | ✅ |
+| Random Forest | Tuned | 97.06% | 86.78% |  |
+| Decision Tree | Default | 97.38% | 91.16% |  |
+| Decision Tree | Tuned | 97.38% | 91.17% | ✅ |
+
+  - Random Forest giữ cấu hình mặc định (`n_estimators=100`, `max_depth=20`); bản tuning có CV tốt nhất 59.91% (28 nhãn) nhưng kém hơn rõ trên Validation. Decision Tree dùng bản tuning (`max_depth=15`, `min_samples_split=10`, `min_samples_leaf=2`), chênh lệch với mặc định không đáng kể.
 - **So sánh rút gọn đặc trưng trên tập Validation** (`reports/feature_pruning_validation_results.csv`):
 
-| Bộ đặc trưng | Số lượng | RF Val Acc | RF Val Macro F1 (28) | DT Val Acc | DT Val Macro F1 (28) | RF Fit Time | DT Fit Time |
+| Bộ đặc trưng | Số lượng | RF Val Acc | RF Val Macro F1 (16 lớp có mặt) | DT Val Acc | DT Val Macro F1 (16 lớp có mặt) | RF Fit Time | DT Fit Time |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| Full 15 Features | 15 | 97.91% | 54.54% | 97.75% | 53.99% | 176.971s | 3.395s |
-| **Top 8 Features** | 8 | 97.87% | **54.77%** | 97.72% | 53.35% | 38.375s | 1.523s |
-| Top 5 Minimal Features | 5 | 95.58% | 53.08% | 95.42% | 52.70% | 29.405s | 1.013s |
+| Full 13 Features | 13 | 97.94% | 95.45% | 97.38% | 91.17% | 12.7s | 1.8s |
+| Top 8 Features | 8 | 97.83% | 95.71% | 97.52% | 94.25% | 42.7s | 3.7s |
+| Top 5 Minimal Features | 5 | 96.54% | 93.30% | 96.02% | 81.24% | 79.6s | 3.2s |
 
-**Top 8 đặc trưng mới:** `size_max`, `size_min`, `size_mean`, `has_http_https`, `size_std`, `byte_rate`, `tcp_ratio`, `udp_ratio`.
+**Top 8 đặc trưng:** `size_max`, `size_mean`, `byte_count`, `size_min`, `size_std`, `pkt_count`, `has_http_https`, `tcp_ratio`.
 
 ### 1.3 Đánh giá cuối trên tập Test (`16-10-11`, `16-10-12`)
 Nguồn: `reports/hyperparameter_tuning_final_test_results.csv` và `models/edge_model_metadata.json`.
 
-| Mô hình đã tuning | Accuracy | Macro F1 (28 nhãn) | Macro F1 (18 lớp có mặt) | Final Fit Time | Model Size |
+| Mô hình cuối (cấu hình) | Accuracy | Macro F1 (18 lớp có mặt) | Macro F1 (28 nhãn) | Final Fit Time | Model Size |
 | :--- | :---: | :---: | :---: | :---: | :---: |
-| **Tuned Random Forest Full 15** | **97.02%** | 55.37% | 86.13% | 138.451s | 508.39 MB |
-| Tuned Decision Tree Full 15 | 96.22% | 53.64% | — | 6.415s | 1.39 MB |
-| **Tuned Decision Tree Top 8 Edge** | 95.67% | 54.37% | — | 1.600s | **1.34 MB (1,375.9 KiB)** |
+| Random Forest Full 13 (Default) | 97.27% | 89.59% | 57.59% | 12.7s | 318.76 MB |
+| Decision Tree Full 13 (Tuned) | 96.12% | 83.73% | 53.83% | 1.8s | 1.01 MB |
+| Decision Tree Top 8 Edge (Tuned) | 95.93% | 85.58% | 55.02% | 3.5s | **1.07 MB (1,095.8 KiB)** |
 
-*Ghi chú:* Trên bộ 20 ngày, `Random Forest (Default)` đạt Macro F1 cao hơn nhẹ so với bản Tuned (`56.23%` / `87.46%` vs `55.37%` / `86.13%`) và nhẹ hơn (`333.86 MB` vs `508.39 MB`). Độ trễ CPU host và router đích của artifact Edge Top 8 mới chưa được đo lại.
+*Ghi chú:* Decision Tree Top 8 đạt Macro F1 cao hơn bản đủ 13 đặc trưng trên cả Validation (94.25% so với 91.17%) và Test (85.58% so với 83.73%), nên rút gọn không làm mất hiệu năng. Độ trễ trên router đích chưa được đo.
 
 ---
 
@@ -47,18 +55,19 @@ Mã nguồn nằm trong `application/`; dashboard mô phỏng phân loại trên
 - `application/static/css/style.css` & `application/static/js/app.js`: Giao diện Glassmorphism và biểu đồ Chart.js.
 
 ### Các tính năng chính:
-1. **Chuyển đổi chế độ Edge / Server:** Chọn nhanh giữa `Decision Tree Top 8 (Edge)`, `Decision Tree Full 15`, `Random Forest` và `XGBoost`.
+1. **Chuyển đổi chế độ Edge / Server:** Chọn nhanh giữa `Decision Tree Top 8 (Edge)`, `Decision Tree Full 13`, `Random Forest` và `XGBoost`.
 2. **Phân loại & kiểm kê thiết bị mô phỏng:** Gán nhãn **28 lớp thiết bị** và **9 nhóm Category** (Audio/Media, Camera, Health/Wellness, Hub, Non-IoT, Printer, Sensor/Alarm, Smart Light, Smart Plug/Switch).
-3. **Cảnh báo confidence thấp:** Ngưỡng tin cậy tùy chỉnh (mặc định 60%) để đánh dấu mẫu cần kiểm tra.
-4. **Trực quan hóa:** Biểu đồ Doughnut tỷ lệ nhóm thiết bị và Bar chart so sánh lưu lượng (Bytes/s, Pkts/s).
+3. **So với nhãn thật:** Bảng hiện thiết bị dự đoán, thiết bị thực tế và kết quả đúng/sai của từng mẫu; API trả lỗi 400 kèm thông báo khi tham số sai.
+4. **Cảnh báo confidence thấp:** Ngưỡng tin cậy tùy chỉnh (mặc định 60%) để đánh dấu mẫu cần kiểm tra.
+5. **Trực quan hóa:** Biểu đồ Doughnut tỷ lệ nhóm thiết bị và Bar chart so sánh lưu lượng (Bytes/s, Pkts/s).
 
 ---
 
 ## 3. Thảo luận & Hướng phát triển
 
 ### 3.1 Đóng góp của Đồ án
-1. **Pipeline chuẩn hóa 20 ngày không rò rỉ dữ liệu:** Tách rõ **Train (16 ngày) / Validation (2 ngày) / Test (2 ngày)**; `StandardScaler` chỉ fit trên Train (`983,062` mẫu).
-2. **Đánh giá đa chiều, minh bạch:** So sánh 7 mô hình (2 baselines + 5 ML), phân tích rõ sự khác biệt giữa **Macro F1 (28 nhãn)** và **Macro F1 (18 lớp có mặt trong Test)**, thí nghiệm mất cân bằng lớp và cấp Category (`97.60%` Acc / `94.35%` Macro F1).
+1. **Pipeline chuẩn hóa 20 ngày không rò rỉ dữ liệu:** Tách rõ **Train (16 ngày) / Validation (2 ngày) / Test (2 ngày)**; `StandardScaler` chỉ fit trên Train (`983,108` mẫu).
+2. **Đánh giá đa chiều, minh bạch:** So sánh 7 mô hình (2 baselines + 5 ML), phân tích rõ sự khác biệt giữa **Macro F1 (28 nhãn)** và **Macro F1 (18 lớp có mặt trong Test)**, thí nghiệm mất cân bằng lớp và cấp Category (`98.14%` Acc / `96.00%` Macro F1).
 3. **Sản phẩm hoàn chỉnh & tự cập nhật:** Web Dashboard đọc động metadata/CSV sau mỗi lần train lại.
 
 ### 3.2 Hướng phát triển trong tương lai

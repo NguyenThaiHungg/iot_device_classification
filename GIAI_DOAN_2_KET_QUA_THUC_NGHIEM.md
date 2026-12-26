@@ -9,28 +9,32 @@
 
 ## 1. Tổng quan Thực nghiệm Giai đoạn 2
 
-- **Tập Train (16 ngày: `16-09-23` → `16-10-08`):** `983,062` mẫu cửa sổ 10s (`13,544,056` gói tin).
-- **Tập Validation (2 ngày: `16-10-09`, `16-10-10`):** `103,386` mẫu cửa sổ 10s (`901,179` gói tin).
-- **Tập Test (2 ngày: `16-10-11`, `16-10-12`):** `86,930` mẫu cửa sổ 10s (`6,615,819` gói tin).
-- **Số nhãn phân loại:** **28 nhãn** thiết bị (`18` lớp có mặt trong Test) và **9 nhóm Category** (`8` nhóm có mặt trong Test).
+- **Tập Train (16 ngày: `16-09-23` → `16-10-08`):** `983,108` mẫu cửa sổ 10s (`13,544,056` gói tin).
+- **Tập Validation (2 ngày: `16-10-09`, `16-10-10`):** `103,388` mẫu cửa sổ 10s (`901,179` gói tin).
+- **Tập Test (2 ngày: `16-10-11`, `16-10-12`):** `86,935` mẫu cửa sổ 10s (`6,615,819` gói tin).
+- **Số nhãn phân loại:** **28 nhãn** thiết bị (`18` lớp có mặt trong Test) và **9 nhóm Category** (cả `9` nhóm đều có mặt trong Test).
 - **Số mô hình thử nghiệm:** 7 mô hình (2 Baselines + 5 giải thuật ML đại diện).
-- **Tổng thời gian chạy `evaluate_all.py`:** `594.22 giây`.
+- **Tổng thời gian chạy `evaluate_all.py`:** `1247.30 giây`.
 
 ---
 
 ## 2. Bảng Tổng kết Kết quả Benchmark Toàn diện
 
-Nguồn: `reports/benchmark_results.csv` và kiểm tra trực tiếp trên 18 lớp có mặt trong Test.
+Nguồn: `reports/benchmark_results.csv` (gồm cả Macro F1 trên các lớp có mặt).
 
-| Nhóm | Mô hình | Accuracy | Balanced Acc | Macro Prec (28) | Macro Rec (28) | Macro F1 (28) | Macro F1 (18 có mặt) | Weighted F1 | Train Time | Latency (µs/mẫu) |
-| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Trivial Baseline** | Dummy (Majority) | 15.94% | 5.56% | 0.57% | 3.57% | 0.98% | — | 4.38% | 0.07s | 0.12 µs |
-| **Linear Baseline** | Logistic Regression | 76.96% | 54.15% | 39.00% | 34.81% | 35.65% | — | 76.81% | 138.14s | 0.17 µs |
-| **Single Tree** | Decision Tree | 96.41% | 85.73% | 56.71% | 55.11% | 54.99% | 85.54% | 96.78% | **1.67s** | 0.22 µs |
-| **Ensemble (Bagging)** | **Random Forest** ⭐ | **96.97%** | 86.80% | **59.05%** | 55.80% | **56.23%** | **87.46%** | **97.22%** | 13.26s | 4.44 µs |
-| **Ensemble (Boosting)** | XGBoost | 96.72% | **86.99%** | 57.24% | **55.92%** | 55.59% | 86.47% | 97.05% | 69.88s | 8.07 µs |
-| **Instance-based** | KNN (k=5) | 94.16% | 83.12% | 54.79% | 53.43% | 52.34% | — | 94.33% | 2.97s | 418.71 µs |
-| **Neural Network** | MLP (Neural Net) | 96.28% | 84.71% | 55.31% | 54.46% | 53.33% | — | 96.53% | 324.08s | 1.37 µs |
+| Nhóm | Mô hình | Val Macro F1 (16 có mặt) | Accuracy | Balanced Acc | Macro Prec (28) | Macro Rec (28) | Macro F1 (28) | Macro F1 (18 có mặt) | Weighted F1 | Train Time | Latency (µs/mẫu) |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Trivial Baseline** | Dummy (Majority) | 1.79% | 15.94% | 5.56% | 0.57% | 3.57% | 0.98% | 1.53% | 4.38% | 0.20s | 0.02 µs |
+| **Linear Baseline** | Logistic Regression | 61.45% | 76.88% | 52.62% | 37.76% | 33.83% | 34.86% | 54.23% | 77.10% | 424.80s | 0.43 µs |
+| **Single Tree** | Decision Tree | 91.16% | 96.13% | 83.32% | 54.65% | 53.57% | 53.85% | 83.77% | 96.52% | 4.40s | 0.35 µs |
+| **Ensemble (Bagging)** | Random Forest ⭐ | 95.45% | 97.27% | 87.73% | 61.09% | 56.40% | 57.59% | 89.59% | 97.51% | 78.23s | 12.71 µs |
+| **Ensemble (Boosting)** | XGBoost | 94.90% | 96.87% | 87.65% | 60.20% | 56.35% | 57.39% | 89.28% | 97.17% | 274.68s | 9.21 µs |
+| **Instance-based** | KNN (k=5) | 89.00% | 94.56% | 84.21% | 57.70% | 54.14% | 54.52% | 84.81% | 94.69% | 4.36s | 478.21 µs |
+| **Neural Network** | MLP (Neural Net) | 93.60% | 96.53% | 85.90% | 58.83% | 55.22% | 56.18% | 87.40% | 96.77% | 345.85s | 1.56 µs |
+
+Random Forest được chọn vì có Macro F1 cao nhất trên **Validation**; Test không tham gia chọn mô hình.
+
+*Lưu ý về thời gian:* Train time và latency là phép đo một lần trên máy cá nhân, thay đổi nhiều theo tải máy (cùng cấu hình Random Forest mất 78 giây trong `evaluate_all.py` nhưng 13 giây trong `tune_and_prune.py`), nên chỉ dùng để so sánh tương đối.
 
 ---
 
@@ -38,53 +42,66 @@ Nguồn: `reports/benchmark_results.csv` và kiểm tra trực tiếp trên 18 l
 
 ### 3.1 Ý nghĩa của 2 Mô hình Baseline
 1. **DummyClassifier (`15.94%` Acc, `0.98%` Macro F1):** Xác nhận việc đoán theo lớp đa số hoàn toàn thất bại trên không gian 28 lớp mất cân bằng.
-2. **Logistic Regression (`76.96%` Acc, `35.65%` Macro F1):** Lưu lượng 20 ngày phức tạp hơn hẳn bản 3 ngày, khiến mô hình tuyến tính giảm mạnh hiệu quả so với các mô hình cây phi tuyến (`+20.58` điểm Macro F1 ở Random Forest).
+2. **Logistic Regression (`76.88%` Acc, `34.86%` Macro F1):** Mô hình tuyến tính kém rõ rệt so với các mô hình cây phi tuyến (`+22.73` điểm Macro F1 ở Random Forest).
 
 ### 3.2 So sánh giữa Random Forest và XGBoost
-- **Random Forest (Default):** Dẫn đầu về Accuracy (**96.97%**), Macro F1 (**56.23%** trên 28 nhãn / **87.46%** trên 18 lớp có mặt), Weighted F1 (**97.22%**), train nhanh hơn (`13.26s` vs `69.88s`) và latency thấp hơn (`4.44 µs` vs `8.07 µs`).
-- **XGBoost (Default):** Nhỉnh hơn nhẹ về Balanced Accuracy (**86.99%** vs `86.80%`) và dung lượng file gọn hơn rất nhiều (**7.32 MB** vs `333.86 MB`). Đây là lựa chọn đáng cân nhắc khi cần deploy gọn nhẹ trên server hoặc chia sẻ qua GitHub.
+- **Random Forest (Default):** Cao hơn trên Validation (**95.45%** so với 94.90% Macro F1, 16 lớp có mặt) nên được chọn. Trên Test cũng nhỉnh hơn: Accuracy **97.27%** so với 96.87%, Macro F1 **89.59%** so với 89.28% (18 lớp có mặt).
+- **XGBoost (Default):** Điểm rất sát Random Forest, file nhỏ hơn hơn 40 lần (**7.37 MB** so với `318.76 MB`) và latency thấp hơn trong lần đo này (`9.21 µs` so với `12.71 µs`). Phù hợp khi cần triển khai gọn.
 
 ### 3.3 Phân tích Đánh đổi Kỹ thuật (Engineering Trade-off)
 
-| Tiêu chí kỹ thuật | Decision Tree (Full 15) | Random Forest | XGBoost |
+| Tiêu chí kỹ thuật | Decision Tree (Full 13) | Random Forest | XGBoost |
 | :--- | :---: | :---: | :---: |
-| **Độ trễ suy diễn (CPU host)** | **0.22 µs / mẫu** | 4.44 µs / mẫu | 8.07 µs / mẫu |
-| **Dung lượng artifact** | **1.14 MB** | 333.86 MB | **7.32 MB** |
-| **Accuracy / Macro F1 (28)** | 96.41% / 54.99% | **96.97% / 56.23%** | 96.72% / 55.59% |
-| **Macro F1 (18 lớp có mặt)** | 85.54% | **87.46%** | 86.47% |
+| **Độ trễ suy diễn (CPU host)** | **0.35 µs / mẫu** | 12.71 µs / mẫu | 9.21 µs / mẫu |
+| **Dung lượng artifact** | **1.02 MB** | 318.76 MB | **7.37 MB** |
+| **Accuracy / Macro F1 (28)** | 96.13% / 53.85% | **97.27% / 57.59%** | 96.87% / 57.39% |
+| **Macro F1 (18 lớp có mặt)** | 83.77% | **89.59%** | 89.28% |
 | **RAM / Latency trên router đích** | Chưa đo | Chưa đo | Chưa đo |
 
-*(Lưu ý: `knn_k5.joblib` nặng **257.01 MB** và chậm nhất với `418.71 µs/mẫu`, không phù hợp triển khai thực tế.)*
+*(Lưu ý: `knn_k5.joblib` nặng **225.02 MB** và chậm nhất với `478.21 µs/mẫu`, không phù hợp triển khai thực tế.)*
 
 ### 3.4 Phân tích một số lớp hiếm (thí nghiệm mất cân bằng)
 Nguồn: `reports/imbalance_per_class_comparison.csv` và `reports/imbalance_experiment_results.csv`.
 
 | Thiết bị | Train / Test | DT Default | DT Balanced | RF Default | RF Balanced | XGB Default | XGB Balanced |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| `IPhone` | 55 / 0 | 0.00% | 0.00% | 0.00% | 0.00% | 0.00% | 0.00% |
-| `NEST Protect smoke alarm` | 73 / 4 | 50.00% | 4.20% | **66.67%** | 4.26% | 50.00% | 4.23% |
-| `Withings Smart scale` | 115 / 13 | 63.64% | 6.75% | **72.73%** | 66.67% | 72.00% | 68.75% |
-| `Belkin Wemo switch` | 14,304 / 1,576 | 82.47% | 71.01% | 82.77% | **83.49%** | 82.76% | 73.15% |
-| `Belkin wemo motion sensor` | 16,545 / 1,651 | 76.96% | 52.46% | 77.18% | **78.00%** | 76.04% | 47.74% |
+| `Android Phone` | 1,439 / 408 | 16.69% | 25.83% | 22.22% | 36.74% | 25.45% | 41.02% |
+| `Samsung Galaxy Tab` | 21,725 / 1,965 | 73.83% | 53.48% | 82.12% | 76.59% | 79.05% | 75.13% |
+| `NEST Protect smoke alarm` | 73 / 4 | 44.44% | 4.35% | 85.71% | 4.38% | 85.71% | 4.38% |
+| `Withings Smart scale` | 115 / 13 | 50.00% | 56.41% | 81.82% | 75.00% | 83.33% | 71.43% |
+| `Belkin Wemo switch` | 14,315 / 1,579 | 80.97% | 81.63% | 82.77% | 83.50% | 82.10% | 82.41% |
+| `Belkin wemo motion sensor` | 16,556 / 1,653 | 75.66% | 62.67% | 77.36% | 77.87% | 75.84% | 74.61% |
 
-- Sử dụng `class_weight="balanced"` / `sample_weight` làm giảm Accuracy và Macro F1 tổng thể (`DT`: `54.99% → 49.26%`, `RF`: `56.23% → 54.15%`, `XGB`: `55.59% → 52.93%`). Riêng **Random Forest (Balanced)** tăng nhẹ Balanced Accuracy (`86.80% → 87.75%`).
-- Ở cấp **Category (8 nhóm có mặt trong Test)**, Random Forest đạt **97.60% Accuracy**, **95.55% Balanced Accuracy** và **94.35% Macro F1**.
+- **`class_weight="balanced"` / `sample_weight`:** Không được chọn vì làm giảm Macro F1 trên Validation (16 lớp có mặt) ở cả ba mô hình: `DT 91.16% → 82.56%`, `RF 95.45% → 86.75%`, `XGB 94.90% → 86.22%`. Trên Test, trọng số giúp `Android Phone` (RF `22.22% → 36.74%`) nhưng làm `NEST Protect smoke alarm` giảm mạnh (`85.71% → 4.38%`, chỉ có 4 mẫu Test).
+- **Lớp yếu:** `Android Phone` chỉ có Recall **12.99%** (261/408 mẫu bị nhầm thành `Samsung Galaxy Tab`), `Belkin wemo motion sensor` có Recall **65.82%** (559/1,653 mẫu bị nhầm thành `Belkin Wemo switch`). Xem đủ 28 lớp trong [reports/per_class_results.csv](reports/per_class_results.csv).
+- Ở cấp **Category (9 nhóm)**, Random Forest đạt **98.14% Accuracy**, **96.73% Balanced Accuracy** và **96.00% Macro F1**.
+- **Mẫu lặp giữa Train và Test:** **89.32%** mẫu Test (77,654/86,935) có bộ 13 đặc trưng trùng với ít nhất một mẫu Train. Tập dữ liệu vẫn chia đúng theo ngày, nên đây không phải lỗi chia dữ liệu; nguyên nhân có thể là thiết bị IoT lặp lại cùng một kiểu lưu lượng. Accuracy (Test) tách theo hai nhóm:
+
+| Mô hình | Mẫu đã gặp trong Train (77,654) | Mẫu mới (9,281) | Toàn bộ Test |
+| :--- | :---: | :---: | :---: |
+| Random Forest | 98.03% | 90.95% | 97.27% |
+| XGBoost | 97.97% | 87.65% | 96.87% |
+| MLP (Neural Net) | 97.72% | 86.60% | 96.53% |
+| Decision Tree | 97.72% | 82.83% | 96.13% |
+| Decision Tree Top 8 (Edge) | 97.77% | 80.45% | 95.93% |
+
+Accuracy chung chủ yếu phản ánh các mẫu lặp lại. Trên mẫu mới, Random Forest giữ điểm tốt nhất (90.95%), còn Decision Tree Top 8 giảm mạnh nhất (80.45%). Hai nhóm có thể khác nhau về tỷ lệ thiết bị, nên chênh lệch không chỉ do việc lặp mẫu. Nguồn: `reports/repeat_analysis.csv` (chạy `analyze_repeats.py`).
 
 ### 3.5 Độ quan trọng đặc trưng (Feature Importance trên 16 ngày Train)
 Nguồn: `reports/feature_importance_train.csv`. Top 8 đặc trưng quan trọng nhất lần lượt là:
-1. `size_max` (`0.2318`)
-2. `size_min` (`0.1743`)
-3. `size_mean` (`0.1101`)
-4. `has_http_https` (`0.0925`)
-5. `size_std` (`0.0724`)
-6. `byte_rate` (`0.0554`)
-7. `tcp_ratio` (`0.0544`)
-8. `udp_ratio` (`0.0531`)
+1. `size_max` (`0.1574`)
+2. `size_mean` (`0.1344`)
+3. `byte_count` (`0.1176`)
+4. `size_min` (`0.1061`)
+5. `size_std` (`0.1006`)
+6. `pkt_count` (`0.0834`)
+7. `has_http_https` (`0.0729`)
+8. `tcp_ratio` (`0.0576`)
 
 ---
 
 ## 4. Các Tệp Artifacts đã xuất ra
 1. **Bảng dữ liệu kết quả:** `reports/benchmark_results.csv`
-2. **Thí nghiệm mất cân bằng:** `reports/imbalance_experiment_results.csv`, `reports/imbalance_per_class_comparison.csv`
+2. **Kết quả từng lớp:** `reports/per_class_results.csv`; **thí nghiệm mất cân bằng:** `reports/imbalance_experiment_results.csv`, `reports/imbalance_per_class_comparison.csv`
 3. **Biểu đồ:** `reports/figures/model_comparison.png`, `reports/figures/feature_importance.png`, `reports/figures/confusion_matrix_best.png`
-4. **Mô hình tốt nhất (local):** `models/best_model.joblib` (Random Forest, 333.86 MB — loại khỏi Git qua `.gitignore`)
+4. **Mô hình tốt nhất (local):** `models/best_model.joblib` (Random Forest, 318.76 MB — loại khỏi Git qua `.gitignore`)

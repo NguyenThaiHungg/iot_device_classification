@@ -11,8 +11,8 @@
    - Huấn luyện 5 thuật toán tiêu biểu đại diện cho các trường phái học máy khác nhau.
    - So sánh định lượng để tìm ra mô hình tối ưu nhất cho bài toán phân loại thiết bị IoT.
 2. **Thực nghiệm trên 2 cấp độ phân loại:**
-   - **Nhiệm vụ 1 (Chính):** Phân loại chi tiết 20 dòng thiết bị IoT (`device_label`).
-   - **Nhiệm vụ 2 (Mở rộng):** Phân loại 8 nhóm danh mục chức năng (`category_label`: *Camera, Smart Plug, Sensor, Audio, Non-IoT...*).
+   - **Nhiệm vụ 1 (Chính):** Phân loại chi tiết 28 dòng thiết bị IoT (`device_label`).
+   - **Nhiệm vụ 2 (Mở rộng):** Phân loại 9 nhóm danh mục chức năng (`category_label`: *Camera, Smart Plug, Sensor, Audio, Non-IoT...*).
 3. **Đánh giá đa chiều & Phân tích chuyên sâu:**
    - Đo lường không chỉ độ chính xác (Accuracy, F1-score) mà cả **thời gian huấn luyện** và **tốc độ suy diễn (Inference latency)** — tiêu chí sống còn khi triển khai thực tế trên Router/IoT Gateway.
    - Phân tích độ quan trọng của đặc trưng (Feature Importance): Xác định đặc tính lưu lượng nào có giá trị phân biệt thiết bị cao nhất.
@@ -37,8 +37,8 @@
 ## 3. Lộ trình triển khai chi tiết (6 Bước)
 
 ### Bước 2.1: Thiết lập Training & Evaluation Pipeline (`evaluate_all.py`)
-- Đọc dữ liệu từ `data_preprocessed/train.csv` và `data_preprocessed/test.csv`.
-- Tách ma trận đặc trưng $X$ (15 đặc trưng `*_scaled`) và nhãn mục tiêu $y$ (`device_label` hoặc `category_label`).
+- Đọc dữ liệu từ `train.csv`, `val.csv` và `test.csv` trong `data_preprocessed/`.
+- Tách ma trận đặc trưng $X$ (13 đặc trưng `*_scaled`) và nhãn mục tiêu $y$ (`device_label` hoặc `category_label`).
 - Cố định `RANDOM_STATE = 42` để đảm bảo tính tái lập (Reproducibility) theo yêu cầu mục 3.1 của đề cương môn học NT120.
 
 ### Bước 2.2: Huấn luyện 5 mô hình & Đo đạc tài nguyên
@@ -69,12 +69,12 @@ Vì dữ liệu các thiết bị trong thực tế có sự chênh lệch số 
 
 ### Bước 2.5: Phân tích độ quan trọng của đặc trưng (Feature Importance)
 - Trích xuất điểm quan trọng đặc trưng từ Random Forest và XGBoost.
-- Xếp hạng 15 đặc trưng và vẽ biểu đồ Bar chart:
-  - Nhóm đặc trưng nào quyết định nhất: Tốc độ (`byte_rate`, `pkt_rate`), Kích thước (`size_mean`, `size_std`), hay Dịch vụ mạng (`has_dns`, `has_http_https`, `has_ntp`)?
+- Xếp hạng 13 đặc trưng và vẽ biểu đồ Bar chart:
+  - Nhóm đặc trưng nào quyết định nhất: Lưu lượng (`byte_count`, `pkt_count`), Kích thước (`size_mean`, `size_std`), hay Dịch vụ mạng (`has_dns`, `has_http_https`, `has_ntp`)?
 - Viết luận giải cho phần *7. Phân tích và thảo luận* của đồ án.
 
 ### Bước 2.6: Đóng gói và Lưu trữ Artifacts
-1. Lưu mô hình chiến thắng có Macro F1 cao nhất vào `models/best_model.joblib`.
+1. Lưu mô hình có Macro F1 cao nhất trên Validation vào `models/best_model.joblib`.
 2. Tạo file `reports/benchmark_results.csv` và bảng tổng kết Markdown.
 3. Xuất các biểu đồ đánh giá chất lượng cao (`confusion_matrix.png`, `feature_importance.png`, `model_comparison.png`) vào thư mục `reports/figures/`.
 

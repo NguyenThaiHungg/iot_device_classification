@@ -21,8 +21,8 @@ Giai đoạn 3 là giai đoạn **đưa mô hình vào thực tế** và **hoàn
 1. **Hyperparameter Tuning:**
    - Sử dụng `RandomizedSearchCV` hoặc `GridSearchCV` với 3-fold Cross Validation trên tập Train để tìm bộ tham số tối ưu cho mô hình dẫn đầu Giai đoạn 2 (ví dụ: Random Forest / XGBoost).
 2. **Feature Selection (Tìm tập đặc trưng tối thiểu):**
-   - Từ 15 đặc trưng ban đầu, thực hiện phân tích mức độ suy giảm hiệu năng khi chỉ giữ lại **Top 6–8 đặc trưng quan trọng nhất** (ví dụ: `byte_rate`, `size_mean`, `out_ratio`, `tcp_ratio`, `iat_approx`, `has_dns`).
-   - *Ý nghĩa thực tiễn:* Router mạng không cần tốn nhiều CPU để tính toán 15 đặc trưng, chỉ cần 6 đặc trưng vẫn đạt độ chính xác >95%.
+   - Từ 13 đặc trưng ban đầu, thực hiện phân tích mức độ suy giảm hiệu năng khi chỉ giữ lại **Top 6–8 đặc trưng quan trọng nhất** (ví dụ: `byte_count`, `size_mean`, `size_max`, `tcp_ratio`).
+   - *Ý nghĩa thực tiễn:* Router mạng không cần tốn nhiều CPU để tính toán 13 đặc trưng, chỉ cần 6–8 đặc trưng vẫn đạt độ chính xác >95%.
 
 ---
 
@@ -69,6 +69,6 @@ Xây dựng ứng dụng **IoT Smart Inventory & Traffic Monitor Dashboard** (b�
 
 | Giai đoạn | Trọng tâm | Trạng thái | Sản phẩm chính |
 | :---: | :--- | :---: | :--- |
-| **Giai đoạn 1** | **Xác định bài toán & Tiền xử lý dữ liệu** | ✅ **ĐÃ XONG** | `preprocess.py`, `train.csv` (`983,062`), `val.csv` (`103,386`), `test.csv` (`86,930`), Time-based Split 16/2/2, `scaler.joblib`. |
-| **Giai đoạn 2** | **Huấn luyện, Đánh giá & So sánh mô hình** | ✅ **ĐÃ XONG** | `evaluate_all.py`, 2 Baselines + 5 ML Models, Benchmark table (RF `96.97%` Acc / `56.23%` F1 28 nhãn / `87.46%` 18 lớp có mặt), Confusion Matrix, Feature Importance. |
-| **Giai đoạn 3** | **Tối ưu hóa, Ứng dụng Demo & Báo cáo** | ✅ **ĐÃ XONG** | `tune_and_prune.py` (Edge Top 8: `95.67%` Acc, `1.34 MB`), `application/` động (28 lớp / 9 Category), báo cáo Markdown & `slides/index.html`. |
+| **Giai đoạn 1** | **Xác định bài toán & Tiền xử lý dữ liệu** | ✅ **ĐÃ XONG** | `preprocess.py`, `train.csv` (`983,108`), `val.csv` (`103,388`), `test.csv` (`86,935`), Time-based Split 16/2/2, `scaler.joblib`. |
+| **Giai đoạn 2** | **Huấn luyện, Đánh giá & So sánh mô hình** | ✅ **ĐÃ XONG** | `evaluate_all.py`, 2 Baselines + 5 ML Models, Benchmark table (RF `97.27%` Acc / `57.59%` F1 28 nhãn / `89.59%` 18 lớp có mặt), Confusion Matrix, Feature Importance. |
+| **Giai đoạn 3** | **Tối ưu hóa, Ứng dụng Demo & Báo cáo** | ✅ **ĐÃ XONG** | `tune_and_prune.py` (Edge Top 8: `95.93%` Acc, `1.07 MB`), `application/` động (28 lớp / 9 Category), báo cáo Markdown & `slides/index.html`. |
