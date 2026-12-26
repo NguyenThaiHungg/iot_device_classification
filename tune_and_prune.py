@@ -4,9 +4,11 @@ Stage 3.1: Time-aware hyperparameter tuning and feature pruning (20-day split).
 Protocol:
 - Read train.csv, val.csv, test.csv and dataset_metadata.json dynamically.
 - Search hyperparameters with a lightweight expanding-window CV on the last 4 train days.
-- Rank features using a tuned Random Forest fitted on the full training set.
-- Compare Full 15 / Top 8 / Top 5 feature sets on val.csv (never on test.csv).
-- Refit final candidates on train.csv and evaluate once on test.csv.
+- Compare the tuned configuration with the benchmark default on val.csv and keep
+  the better one, so tuning can never replace a stronger default.
+- Rank features using the selected Random Forest fitted on the full training set.
+- Compare Full / Top 8 / Top 5 feature sets on val.csv (never on test.csv).
+- Evaluate the final models once on test.csv.
 """
 
 import os
@@ -21,7 +23,7 @@ from sklearn.ensemble import RandomForestClassifier
 from sklearn.tree import DecisionTreeClassifier
 from sklearn.model_selection import RandomizedSearchCV
 from sklearn.metrics import accuracy_score, make_scorer
-from metrics_utils import macro_f1_score_fixed_labels
+from metrics_utils import macro_f1_score_fixed_labels, macro_f1_score_present_labels
 
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -32,6 +34,11 @@ MODELS_DIR = os.path.join(BASE_DIR, "models")
 
 RANDOM_STATE = 42
 CV_TAIL_DAYS = 4  # Chỉ dùng tối đa 4 ngày cuối tập Train cho CV để tránh fit quá lâu
+
+
+# Cấu hình mặc định, trùng với evaluate_all.py
+DEFAULT_RF_PARAMS = {"n_estimators": 100, "max_depth": 20}
+DEFAULT_DT_PARAMS = {"max_depth": 15, "min_samples_split": 10}
 
 
 class ForwardDaySplit:
@@ -72,6 +79,9 @@ def score_model(model, X, y_true, labels):
             macro_f1_score_fixed_labels(y_true, predictions, labels) * 100,
             2,
         ),
+        "Macro F1 Present (%)": round(
+            macro_f1_score_present_labels(y_true, predictions) * 100, 2
+        ),
     }
 
 
@@ -85,7 +95,7 @@ def run_random_search(name, estimator, parameter_space, X, y, groups, cv_days, l
         cv=ForwardDaySplit(cv_days),
         random_state=RANDOM_STATE,
         n_jobs=1,
-        refit=True,
+        refit=False,
         verbose=1,
         return_train_score=False,
     )
@@ -96,6 +106,46 @@ def run_random_search(name, estimator, parameter_space, X, y, groups, cv_days, l
     cv_results = pd.DataFrame(search.cv_results_)
     cv_results.insert(0, "Model", name)
     return search, cv_results
+
+
+def make_model(kind, params):
+    if kind == "Random Forest":
+        return RandomForestClassifier(**params, random_state=RANDOM_STATE, n_jobs=-1)
+    return DecisionTreeClassifier(**params, random_state=RANDOM_STATE)
+
+
+def select_on_validation(kind, search, default_params, X, y, X_val, y_val, labels):
+    """Fit default and tuned configurations on train; keep the better one on validation."""
+    rows, best = [], None
+    for config, params in (("Default", default_params), ("Tuned", search.best_params_)):
+        model = make_model(kind, params)
+        start = time.perf_counter()
+        model.fit(X, y)
+        fit_seconds = time.perf_counter() - start
+        metrics = score_model(model, X_val, y_val, labels)
+        rows.append(
+            {
+                "Model": kind,
+                "Configuration": config,
+                "CV Macro F1 (%)": round(search.best_score_ * 100, 2) if config == "Tuned" else np.nan,
+                **{f"Validation {key}": value for key, value in metrics.items()},
+                "Fit Time (s)": round(fit_seconds, 3),
+                "Parameters": json.dumps(params, ensure_ascii=False),
+            }
+        )
+        print(f"[*] {kind} {config}: val Macro F1 (present) = {metrics['Macro F1 Present (%)']:.2f}%")
+        # Hòa điểm thì giữ cấu hình mặc định (đơn giản hơn)
+        if best is None or metrics["Macro F1 Present (%)"] > best["metrics"]["Macro F1 Present (%)"]:
+            best = {
+                "config": config,
+                "params": params,
+                "model": model,
+                "metrics": metrics,
+                "fit_seconds": fit_seconds,
+            }
+    for row in rows:
+        row["Selected"] = row["Configuration"] == best["config"]
+    return best, rows
 
 
 def main():
@@ -172,7 +222,7 @@ def main():
     }
 
     rf_search, rf_cv_results = run_random_search(
-        "Random Forest Full 15",
+        "Random Forest",
         RandomForestClassifier(random_state=RANDOM_STATE, n_jobs=-1),
         rf_parameters,
         X_cv,
@@ -182,7 +232,7 @@ def main():
         device_labels,
     )
     dt_search, dt_cv_results = run_random_search(
-        "Decision Tree Full 15",
+        "Decision Tree",
         DecisionTreeClassifier(random_state=RANDOM_STATE),
         dt_parameters,
         X_cv,
@@ -197,48 +247,20 @@ def main():
         cv_results_path, index=False
     )
 
-    # Fit best tuned full-15 models on the entire training set
-    final_rf = RandomForestClassifier(
-        **rf_search.best_params_,
-        random_state=RANDOM_STATE,
-        n_jobs=-1,
+    # Choose between default and tuned configurations on validation
+    rf_best, rf_rows = select_on_validation(
+        "Random Forest", rf_search, DEFAULT_RF_PARAMS, X_all, y_all, X_val, y_val, device_labels
     )
-    final_dt = DecisionTreeClassifier(
-        **dt_search.best_params_,
-        random_state=RANDOM_STATE,
+    dt_best, dt_rows = select_on_validation(
+        "Decision Tree", dt_search, DEFAULT_DT_PARAMS, X_all, y_all, X_val, y_val, device_labels
     )
-
-    start = time.time()
-    final_rf.fit(X_all, y_all)
-    rf_final_fit_seconds = time.time() - start
-
-    start = time.time()
-    final_dt.fit(X_all, y_all)
-    dt_final_fit_seconds = time.time() - start
-
-    tuning_summary = []
-    for name, search, fitted_model in [
-        ("Random Forest Full 15", rf_search, final_rf),
-        ("Decision Tree Full 15", dt_search, final_dt),
-    ]:
-        val_metrics = score_model(fitted_model, X_val, y_val, device_labels)
-        tuning_summary.append(
-            {
-                "Model": name,
-                "CV days": ", ".join(cv_days),
-                "CV Macro F1 (%)": round(search.best_score_ * 100, 2),
-                "Validation Accuracy (%)": val_metrics["Accuracy (%)"],
-                "Validation Macro F1 (%)": val_metrics["Macro F1 (%)"],
-                "Best parameters": json.dumps(search.best_params_, ensure_ascii=False),
-            }
-        )
-
-    pd.DataFrame(tuning_summary).to_csv(
+    final_rf, final_dt = rf_best["model"], dt_best["model"]
+    pd.DataFrame(rf_rows + dt_rows).to_csv(
         os.path.join(REPORTS_DIR, "hyperparameter_tuning_validation_results.csv"),
         index=False,
     )
 
-    # Rank features using the tuned Random Forest fitted on the full training set
+    # Rank features using the selected Random Forest fitted on the full training set
     importances = final_rf.feature_importances_
     ranked_indices = np.argsort(importances)[::-1]
 
@@ -257,8 +279,9 @@ def main():
     for rank, idx in enumerate(ranked_indices, start=1):
         print(f"    {rank:2d}. {raw_feature_cols[idx]:20s} ({importances[idx]:.4f})")
 
+    full_name = f"Full {len(scaled_cols)} Features"
     feature_sets = {
-        "Full 15 Features": list(scaled_cols),
+        full_name: list(scaled_cols),
         "Top 8 Features": [scaled_cols[i] for i in ranked_indices[:8]],
         "Top 5 Minimal Features": [scaled_cols[i] for i in ranked_indices[:5]],
     }
@@ -266,27 +289,26 @@ def main():
     pruning_rows = []
     print("\n[*] Compare feature sets on validation set:")
     for set_name, columns in feature_sets.items():
-        X_train_subset = train_df[columns].to_numpy()
-        X_val_subset = val_df[columns].to_numpy()
+        if set_name == full_name:
+            # Đã fit ở bước chọn cấu hình, không cần train lại
+            rf_metrics, rf_fit_seconds = rf_best["metrics"], rf_best["fit_seconds"]
+            dt_metrics, dt_fit_seconds = dt_best["metrics"], dt_best["fit_seconds"]
+        else:
+            X_train_subset = train_df[columns].to_numpy()
+            X_val_subset = val_df[columns].to_numpy()
 
-        rf = RandomForestClassifier(
-            **rf_search.best_params_,
-            random_state=RANDOM_STATE,
-            n_jobs=-1,
-        )
-        start = time.time()
-        rf.fit(X_train_subset, y_all)
-        rf_fit_seconds = time.time() - start
-        rf_metrics = score_model(rf, X_val_subset, y_val, device_labels)
+            rf = make_model("Random Forest", rf_best["params"])
+            start = time.perf_counter()
+            rf.fit(X_train_subset, y_all)
+            rf_fit_seconds = time.perf_counter() - start
+            rf_metrics = score_model(rf, X_val_subset, y_val, device_labels)
+            del rf
 
-        dt = DecisionTreeClassifier(
-            **dt_search.best_params_,
-            random_state=RANDOM_STATE,
-        )
-        start = time.time()
-        dt.fit(X_train_subset, y_all)
-        dt_fit_seconds = time.time() - start
-        dt_metrics = score_model(dt, X_val_subset, y_val, device_labels)
+            dt = make_model("Decision Tree", dt_best["params"])
+            start = time.perf_counter()
+            dt.fit(X_train_subset, y_all)
+            dt_fit_seconds = time.perf_counter() - start
+            dt_metrics = score_model(dt, X_val_subset, y_val, device_labels)
 
         selected_names = [
             raw_feature_cols[scaled_cols.index(column)] for column in columns
@@ -298,8 +320,10 @@ def main():
                 "Features": json.dumps(selected_names, ensure_ascii=False),
                 "RF Validation Accuracy (%)": rf_metrics["Accuracy (%)"],
                 "RF Validation Macro F1 (%)": rf_metrics["Macro F1 (%)"],
+                "RF Validation Macro F1 Present (%)": rf_metrics["Macro F1 Present (%)"],
                 "DT Validation Accuracy (%)": dt_metrics["Accuracy (%)"],
                 "DT Validation Macro F1 (%)": dt_metrics["Macro F1 (%)"],
+                "DT Validation Macro F1 Present (%)": dt_metrics["Macro F1 Present (%)"],
                 "RF Fit Time (s)": round(rf_fit_seconds, 3),
                 "DT Fit Time (s)": round(dt_fit_seconds, 3),
             }
@@ -320,9 +344,9 @@ def main():
     width = 0.2
     series = [
         ("RF Validation Accuracy (%)", "RF Accuracy"),
-        ("RF Validation Macro F1 (%)", "RF Macro F1"),
+        ("RF Validation Macro F1 Present (%)", "RF Macro F1 (present classes)"),
         ("DT Validation Accuracy (%)", "DT Accuracy"),
-        ("DT Validation Macro F1 (%)", "DT Macro F1"),
+        ("DT Validation Macro F1 Present (%)", "DT Macro F1 (present classes)"),
     ]
     for offset, (column, label) in enumerate(series):
         ax.bar(
@@ -338,7 +362,7 @@ def main():
     ax.set_xticklabels(pruning_df["Feature Set"])
     ax.set_ylim(0, 100)
     ax.grid(axis="y", linestyle="--", alpha=0.5)
-    ax.legend()
+    ax.legend(loc="lower right")
     plt.tight_layout()
     plt.savefig(
         os.path.join(FIGURES_DIR, "feature_pruning_validation_comparison.png"),
@@ -351,23 +375,22 @@ def main():
     X_all_top8 = train_df[top8_columns].to_numpy()
     X_test_top8 = test_df[top8_columns].to_numpy()
 
-    edge_dt = DecisionTreeClassifier(
-        **dt_search.best_params_,
-        random_state=RANDOM_STATE,
-    )
-    start = time.time()
+    edge_dt = make_model("Decision Tree", dt_best["params"])
+    start = time.perf_counter()
     edge_dt.fit(X_all_top8, y_all)
-    edge_final_fit_seconds = time.time() - start
+    edge_final_fit_seconds = time.perf_counter() - start
 
-    joblib.dump(final_rf, os.path.join(MODELS_DIR, "random_forest_tuned_full15.joblib"))
-    joblib.dump(final_dt, os.path.join(MODELS_DIR, "decision_tree_tuned_full15.joblib"))
+    joblib.dump(final_rf, os.path.join(MODELS_DIR, "random_forest_final.joblib"))
+    joblib.dump(final_dt, os.path.join(MODELS_DIR, "decision_tree_final.joblib"))
     edge_model_path = os.path.join(MODELS_DIR, "edge_decision_tree_top8.joblib")
     joblib.dump(edge_dt, edge_model_path)
 
+    n_full = len(scaled_cols)
+    edge_name = f"Decision Tree Top {len(top8_columns)} Edge ({dt_best['config']})"
     final_test_models = [
-        ("Tuned Random Forest Full 15", final_rf, X_test_full, rf_final_fit_seconds),
-        ("Tuned Decision Tree Full 15", final_dt, X_test_full, dt_final_fit_seconds),
-        ("Tuned Decision Tree Top 8 Edge", edge_dt, X_test_top8, edge_final_fit_seconds),
+        (f"Random Forest Full {n_full} ({rf_best['config']})", final_rf, X_test_full, rf_best["fit_seconds"]),
+        (f"Decision Tree Full {n_full} ({dt_best['config']})", final_dt, X_test_full, dt_best["fit_seconds"]),
+        (edge_name, edge_dt, X_test_top8, edge_final_fit_seconds),
     ]
 
     final_test_rows = []
@@ -383,7 +406,7 @@ def main():
         )
         print(
             f"[*] Final test {name}: Accuracy={metrics['Accuracy (%)']:.2f}%, "
-            f"Macro F1={metrics['Macro F1 (%)']:.2f}%"
+            f"Macro F1={metrics['Macro F1 (%)']:.2f}% / present={metrics['Macro F1 Present (%)']:.2f}%"
         )
 
     pd.DataFrame(final_test_rows).to_csv(
@@ -400,7 +423,7 @@ def main():
     edge_test = next(
         row
         for row in final_test_rows
-        if row["Model"] == "Tuned Decision Tree Top 8 Edge"
+        if row["Model"] == edge_name
     )
 
     edge_metadata = {
@@ -415,11 +438,14 @@ def main():
         "validation_days": val_files,
         "validation_accuracy": float(top8_validation["DT Validation Accuracy (%)"]),
         "validation_macro_f1": float(top8_validation["DT Validation Macro F1 (%)"]),
+        "validation_macro_f1_present": float(top8_validation["DT Validation Macro F1 Present (%)"]),
         "test_days": test_files,
         "test_accuracy": float(edge_test["Accuracy (%)"]),
         "test_macro_f1": float(edge_test["Macro F1 (%)"]),
+        "test_macro_f1_present": float(edge_test["Macro F1 Present (%)"]),
         "file_size_kb": round(os.path.getsize(edge_model_path) / 1024, 2),
-        "best_params": dt_search.best_params_,
+        "configuration": dt_best["config"],
+        "best_params": dt_best["params"],
     }
     edge_metadata_path = os.path.join(MODELS_DIR, "edge_model_metadata.json")
     with open(edge_metadata_path, "w", encoding="utf-8") as f:
