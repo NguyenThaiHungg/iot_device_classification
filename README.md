@@ -111,12 +111,23 @@ Nguồn: [reports/imbalance_experiment_results.csv](reports/imbalance_experiment
 Khuyến nghị sử dụng Python 3.9+:
 
 ```bash
-git clone https://github.com/baongdqu/iot_device_classification.git
+git lfs install
+git clone https://github.com/NguyenThaiHungg/iot_device_classification.git
 cd iot_device_classification
 pip install -r requirements.txt
 ```
 
+Các file CSV gốc trong `dataset/` được lưu bằng [Git LFS](https://git-lfs.com) (khoảng 2 GB), cần cài Git LFS trước khi clone.
+
 ### 2. Tiền xử lý & huấn luyện lại (20 ngày Time-based Split)
+> **Bắt buộc sau khi clone:** các file sinh ra dưới đây không có trong Git. Dashboard cần `random_forest.joblib`, vì vậy phải chạy ít nhất `preprocess.py` và `evaluate_all.py` trước bước 3.
+
+| Script | File được tạo lại |
+|---|---|
+| `preprocess.py` | `data_preprocessed/train.csv`, `val.csv`, `test.csv` |
+| `evaluate_all.py` | `models/random_forest.joblib`, `knn_k5.joblib`, `best_model.joblib` |
+| `tune_and_prune.py` | `models/random_forest_tuned_full15.joblib` |
+
 ```bash
 python preprocess.py
 python evaluate_all.py
