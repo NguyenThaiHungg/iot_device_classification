@@ -3,7 +3,8 @@ Experiment: Addressing Extreme Class Imbalance (Time-based Split)
 ================================================================
 Compares default vs balanced class/sample weighting on the exact same
 time-based split (Train: 16-09-23..16-10-08, Test: 16-10-11..12) WITHOUT altering
-the held-out test distribution. Also evaluates Category-level
+the held-out distributions. Compare variants on the Validation columns; the
+Test columns are for final reporting only. Also evaluates Category-level
 classification as a complementary view.
 
 Outputs:
@@ -26,7 +27,7 @@ from sklearn.metrics import (
     precision_score,
     recall_score,
 )
-from metrics_utils import macro_f1_score_fixed_labels
+from metrics_utils import macro_f1_score_fixed_labels, macro_f1_score_present_labels
 from xgboost import XGBClassifier
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -35,13 +36,14 @@ REPORTS_DIR = os.path.join(BASE_DIR, "reports")
 RANDOM_STATE = 42
 
 
-def evaluate(name, model, X_tr, y_tr, X_te, y_te, labels, sample_weight=None):
+def evaluate(name, model, X_tr, y_tr, X_va, y_va, X_te, y_te, labels, sample_weight=None):
     t0 = time.perf_counter()
     if sample_weight is not None:
         model.fit(X_tr, y_tr, sample_weight=sample_weight)
     else:
         model.fit(X_tr, y_tr)
     train_s = time.perf_counter() - t0
+    val_pred = model.predict(X_va)
     y_pred = model.predict(X_te)
     return (
         {
@@ -51,7 +53,10 @@ def evaluate(name, model, X_tr, y_tr, X_te, y_te, labels, sample_weight=None):
             "Macro Precision (%)": round(precision_score(y_te, y_pred, labels=labels, average="macro", zero_division=0) * 100, 2),
             "Macro Recall (%)": round(recall_score(y_te, y_pred, labels=labels, average="macro", zero_division=0) * 100, 2),
             "Macro F1 (%)": round(macro_f1_score_fixed_labels(y_te, y_pred, labels) * 100, 2),
+            "Macro F1 Present (%)": round(macro_f1_score_present_labels(y_te, y_pred) * 100, 2),
             "Weighted F1 (%)": round(f1_score(y_te, y_pred, average="weighted", zero_division=0) * 100, 2),
+            "Val Accuracy (%)": round(accuracy_score(y_va, val_pred) * 100, 2),
+            "Val Macro F1 Present (%)": round(macro_f1_score_present_labels(y_va, val_pred) * 100, 2),
             "Train Time (s)": round(train_s, 2),
         },
         y_pred,
@@ -63,16 +68,21 @@ def main():
     with open(os.path.join(PREPROCESSED_DIR, "dataset_metadata.json"), "r", encoding="utf-8") as f:
         meta = json.load(f)
 
-    train_df = pd.read_csv(os.path.join(PREPROCESSED_DIR, "train.csv"))
-    test_df = pd.read_csv(os.path.join(PREPROCESSED_DIR, "test.csv"))
-
     scaled_cols = meta["scaled_columns"]
+    columns = scaled_cols + ["device_label", "category_label"]
+    train_df, val_df, test_df = (
+        pd.read_csv(os.path.join(PREPROCESSED_DIR, f"{split}.csv"), usecols=columns)
+        for split in ("train", "val", "test")
+    )
+
     device_classes = meta["device_classes"]
     device_labels = np.arange(len(device_classes))
     category_labels = np.arange(len(meta["category_classes"]))
 
     X_train = train_df[scaled_cols].to_numpy()
     y_train = train_df["device_label"].to_numpy()
+    X_val = val_df[scaled_cols].to_numpy()
+    y_val = val_df["device_label"].to_numpy()
     X_test = test_df[scaled_cols].to_numpy()
     y_test = test_df["device_label"].to_numpy()
 
@@ -92,22 +102,25 @@ def main():
     for name, mdl, sw in runs:
         print(f"[*] Running {name}...")
         row, y_pred = evaluate(
-            name, mdl, X_train, y_train, X_test, y_test,
+            name, mdl, X_train, y_train, X_val, y_val, X_test, y_test,
             labels=device_labels, sample_weight=sw,
         )
         summary_rows.append(row)
         preds[name] = y_pred
-        print(f"    -> Acc={row['Accuracy (%)']}% | BalAcc={row['Balanced Acc (%)']}% | Macro F1={row['Macro F1 (%)']}%")
+        print(f"    -> Acc={row['Accuracy (%)']}% | BalAcc={row['Balanced Acc (%)']}% | Macro F1={row['Macro F1 (%)']}% | Val F1 present={row['Val Macro F1 Present (%)']}%")
 
-    # Complementary 8-class Category-level Random Forest
+    # Complementary Category-level Random Forest
     y_tr_cat = train_df["category_label"].to_numpy()
     y_te_cat = test_df["category_label"].to_numpy()
-    print("[*] Running Category-level Random Forest (8 classes)...")
+    n_categories = len(category_labels)
+    print(f"[*] Running Category-level Random Forest ({n_categories} classes)...")
     cat_row, _ = evaluate(
-        "Random Forest — Category (8 classes)",
+        f"Random Forest — Category ({n_categories} classes)",
         RandomForestClassifier(n_estimators=100, max_depth=20, random_state=RANDOM_STATE, n_jobs=-1),
         X_train,
         y_tr_cat,
+        X_val,
+        val_df["category_label"].to_numpy(),
         X_test,
         y_te_cat,
         labels=category_labels,
@@ -120,16 +133,14 @@ def main():
     summary_df.to_csv(out_summary, index=False)
     print(f"\n[✓] Saved summary to {out_summary}")
 
-    # Per-class F1 focus on minority classes + overall
-    focus_classes = ["IPhone", "NEST Protect smoke alarm", "Withings Smart scale", "Belkin Wemo switch", "Belkin wemo motion sensor"]
+    # Per-class F1 for every device that occurs in the test split
     per_class_rows = []
-    for cls_name in focus_classes:
-        if cls_name not in device_classes:
-            continue
-        cls_id = device_classes.index(cls_name)
-        train_n = int((y_train == cls_id).sum())
-        test_n = int((y_test == cls_id).sum())
-        row = {"Device": cls_name, "Train Samples": train_n, "Test Samples": test_n}
+    for cls_id in np.unique(y_test):
+        row = {
+            "Device": device_classes[cls_id],
+            "Train Samples": int((y_train == cls_id).sum()),
+            "Test Samples": int((y_test == cls_id).sum()),
+        }
         for exp_name, y_pred in preds.items():
             f1 = f1_score(y_test == cls_id, y_pred == cls_id, zero_division=0) * 100
             row[f"{exp_name} F1 (%)"] = round(f1, 2)
