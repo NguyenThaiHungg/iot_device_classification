@@ -1,0 +1,6 @@
+Model,Seen Samples,Seen Accuracy (%),Unseen Samples,Unseen Accuracy (%),Overall Accuracy (%)
+Random Forest,77654,98.03,9281,90.95,97.27
+XGBoost,77654,97.97,9281,87.65,96.87
+MLP (Neural Net),77654,97.72,9281,86.6,96.53
+Decision Tree,77654,97.72,9281,82.83,96.13
+Decision Tree Top 8 (Edge),77654,97.77,9281,80.45,95.93

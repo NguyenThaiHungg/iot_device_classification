@@ -2,23 +2,23 @@
     "num_features": 8,
     "selected_features": [
         "size_max",
-        "size_min",
         "size_mean",
-        "has_http_https",
+        "byte_count",
+        "size_min",
         "size_std",
-        "byte_rate",
-        "tcp_ratio",
-        "udp_ratio"
+        "pkt_count",
+        "has_http_https",
+        "tcp_ratio"
     ],
     "scaled_columns": [
         "size_max_scaled",
-        "size_min_scaled",
         "size_mean_scaled",
-        "has_http_https_scaled",
+        "byte_count_scaled",
+        "size_min_scaled",
         "size_std_scaled",
-        "byte_rate_scaled",
-        "tcp_ratio_scaled",
-        "udp_ratio_scaled"
+        "pkt_count_scaled",
+        "has_http_https_scaled",
+        "tcp_ratio_scaled"
     ],
     "macro_f1_label_count": 28,
     "macro_f1_definition": "Macro F1 over all device labels from dataset_metadata.json; labels absent from y_true and y_pred score zero",
@@ -26,21 +26,24 @@
         "16-10-09.csv",
         "16-10-10.csv"
     ],
-    "validation_accuracy": 97.72,
-    "validation_macro_f1": 53.35,
+    "validation_accuracy": 97.52,
+    "validation_macro_f1": 53.86,
+    "validation_macro_f1_present": 94.25,
     "test_days": [
         "16-10-11.csv",
         "16-10-12.csv"
     ],
-    "test_accuracy": 95.67,
-    "test_macro_f1": 54.37,
-    "file_size_kb": 1375.93,
+    "test_accuracy": 95.93,
+    "test_macro_f1": 55.02,
+    "test_macro_f1_present": 85.58,
+    "file_size_kb": 1095.79,
+    "configuration": "Tuned",
     "best_params": {
-        "min_samples_split": 20,
-        "min_samples_leaf": 1,
+        "min_samples_split": 10,
+        "min_samples_leaf": 2,
         "max_features": null,
-        "max_depth": null,
-        "criterion": "entropy",
+        "max_depth": 15,
+        "criterion": "gini",
         "class_weight": null
     }
 }

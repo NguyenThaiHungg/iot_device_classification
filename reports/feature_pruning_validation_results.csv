@@ -1,4 +1,4 @@
-Feature Set,Num Features,Features,RF Validation Accuracy (%),RF Validation Macro F1 (%),DT Validation Accuracy (%),DT Validation Macro F1 (%),RF Fit Time (s),DT Fit Time (s)
-Full 15 Features,15,"[""pkt_count"", ""byte_count"", ""size_min"", ""size_max"", ""size_mean"", ""size_std"", ""out_ratio"", ""tcp_ratio"", ""udp_ratio"", ""has_dns"", ""has_http_https"", ""has_ntp"", ""pkt_rate"", ""byte_rate"", ""iat_approx""]",97.91,54.54,97.75,53.99,176.971,3.395
-Top 8 Features,8,"[""size_max"", ""size_min"", ""size_mean"", ""has_http_https"", ""size_std"", ""byte_rate"", ""tcp_ratio"", ""udp_ratio""]",97.87,54.77,97.72,53.35,38.375,1.523
-Top 5 Minimal Features,5,"[""size_max"", ""size_min"", ""size_mean"", ""has_http_https"", ""size_std""]",95.58,53.08,95.42,52.7,29.405,1.013
+Feature Set,Num Features,Features,RF Validation Accuracy (%),RF Validation Macro F1 (%),RF Validation Macro F1 Present (%),DT Validation Accuracy (%),DT Validation Macro F1 (%),DT Validation Macro F1 Present (%),RF Fit Time (s),DT Fit Time (s)
+Full 13 Features,13,"[""pkt_count"", ""byte_count"", ""size_min"", ""size_max"", ""size_mean"", ""size_std"", ""out_ratio"", ""tcp_ratio"", ""udp_ratio"", ""has_dns"", ""has_http_https"", ""has_ntp"", ""active_seconds""]",97.94,54.54,95.45,97.38,52.1,91.17,12.735,1.764
+Top 8 Features,8,"[""size_max"", ""size_mean"", ""byte_count"", ""size_min"", ""size_std"", ""pkt_count"", ""has_http_https"", ""tcp_ratio""]",97.83,54.69,95.71,97.52,53.86,94.25,42.687,3.675
+Top 5 Minimal Features,5,"[""size_max"", ""size_mean"", ""byte_count"", ""size_min"", ""size_std""]",96.54,53.31,93.3,96.02,46.42,81.24,79.616,3.191

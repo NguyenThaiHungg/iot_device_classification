@@ -1,3 +1,5 @@
-Model,CV days,CV Macro F1 (%),Validation Accuracy (%),Validation Macro F1 (%),Best parameters
-Random Forest Full 15,"16-10-05.csv, 16-10-06.csv, 16-10-07.csv, 16-10-08.csv",60.02,97.91,54.54,"{""n_estimators"": 200, ""min_samples_split"": 2, ""min_samples_leaf"": 1, ""max_features"": 0.8, ""max_depth"": null, ""class_weight"": null}"
-Decision Tree Full 15,"16-10-05.csv, 16-10-06.csv, 16-10-07.csv, 16-10-08.csv",57.88,97.75,53.99,"{""min_samples_split"": 20, ""min_samples_leaf"": 1, ""max_features"": null, ""max_depth"": null, ""criterion"": ""entropy"", ""class_weight"": null}"
+Model,Configuration,CV Macro F1 (%),Validation Accuracy (%),Validation Macro F1 (%),Validation Macro F1 Present (%),Fit Time (s),Parameters,Selected
+Random Forest,Default,,97.94,54.54,95.45,12.735,"{""n_estimators"": 100, ""max_depth"": 20}",True
+Random Forest,Tuned,59.91,97.06,49.59,86.78,18.967,"{""n_estimators"": 100, ""min_samples_split"": 5, ""min_samples_leaf"": 1, ""max_features"": ""sqrt"", ""max_depth"": 20, ""class_weight"": ""balanced_subsample""}",False
+Decision Tree,Default,,97.38,52.09,91.16,2.297,"{""max_depth"": 15, ""min_samples_split"": 10}",False
+Decision Tree,Tuned,56.8,97.38,52.1,91.17,1.764,"{""min_samples_split"": 10, ""min_samples_leaf"": 2, ""max_features"": null, ""max_depth"": 15, ""criterion"": ""gini"", ""class_weight"": null}",True

@@ -1,0 +1,29 @@
+Device,Train Samples,Test Samples,Precision (%),Recall (%),F1 (%),Top Confusion,Top Confusion Samples,False Positives
+Android Phone,1439,408,76.81,12.99,22.22,Samsung Galaxy Tab,261,16
+Belkin wemo motion sensor,16556,1653,93.79,65.82,77.36,Belkin Wemo switch,559,72
+Withings Smart scale,115,13,100.0,69.23,81.82,Samsung Galaxy Tab,2,0
+Samsung Galaxy Tab,21725,1965,76.29,88.91,82.12,Triby Speaker,56,543
+Belkin Wemo switch,14315,1579,72.92,95.69,82.77,Belkin wemo motion sensor,51,561
+NEST Protect smoke alarm,73,4,100.0,75.0,85.71,Netatmo weather station,1,0
+Laptop,5492,3339,99.19,87.66,93.07,Samsung Galaxy Tab,203,24
+Triby Speaker,32233,3498,97.13,89.99,93.43,Withings Smart Baby Monitor,336,93
+Amazon Echo,109078,9731,98.29,99.06,98.67,Samsung Galaxy Tab,41,168
+HP Printer,16952,1649,98.79,98.73,98.76,Triby Speaker,20,20
+Light Bulbs LiFX Smart Bulb,20850,3221,98.83,99.69,99.26,TP-Link Smart plug,6,38
+Samsung SmartCam,86316,9104,99.77,98.89,99.33,Withings Smart Baby Monitor,78,21
+Netatmo Welcome,75741,7564,99.95,98.96,99.45,Amazon Echo,71,4
+Insteon Camera,39301,5841,99.97,98.97,99.47,Amazon Echo,56,2
+Smart Things,137795,13853,99.39,99.96,99.68,Samsung Galaxy Tab,2,85
+Netatmo weather station,22279,2392,99.5,99.92,99.71,Samsung Galaxy Tab,1,12
+Withings Aura smart sleep sensor,70247,7266,99.93,99.82,99.88,HP Printer,3,5
+Dropcam,137828,13855,99.93,99.87,99.9,MacBook,14,10
+Blipcare Blood Pressure meter,8,0,,,,,0,0
+IPhone,55,0,,,,,0,0
+MacBook,4021,0,,,,,0,167
+MacBook/Iphone,129,0,,,,,0,3
+Nest Dropcam,207,0,,,,,0,1
+PIX-STAR Photo-frame,5867,0,,,,,0,74
+TP-Link Day Night Cloud camera,20260,0,,,,,0,11
+TP-Link Smart plug,7115,0,,,,,0,8
+Withings Smart Baby Monitor,125895,0,,,,,0,417
+iHome,11216,0,,,,,0,18
