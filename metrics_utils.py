@@ -1,5 +1,6 @@
 """Shared metric helpers for a fixed, explicit class universe."""
 
+import numpy as np
 from sklearn.metrics import f1_score
 
 
@@ -23,3 +24,12 @@ def macro_f1_score_fixed_labels(y_true, y_pred, labels):
         average="macro",
         zero_division=0,
     )
+
+
+def macro_f1_score_present_labels(y_true, y_pred):
+    """Return macro F1 averaged only over classes that occur in y_true.
+
+    Report this next to the fixed-label score: when a split lacks some classes,
+    the fixed-label score is capped at n_present / n_labels.
+    """
+    return macro_f1_score_fixed_labels(y_true, y_pred, np.unique(y_true))
